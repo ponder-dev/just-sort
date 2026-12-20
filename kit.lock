@@ -1,0 +1,14 @@
+{
+  "kit": "1.4.2",
+  "synced": "2026-12-20",
+  "files": {
+    "src/renderer/kit/kit.css": "e1bf8dc06df453fc98db945dff791913ccca0a620f175b707c53a7dec0acbf27",
+    "src/renderer/kit/kit.js": "e4b7797b2e009cb7ace30b73bd00795cf5db4e22c93e0cde9aa16e5a654b0f45",
+    "src/kit/scan.cjs": "884c28ec6e19f7270593cbb171464f758be0a205283f10742cc7cce9bf9027ad",
+    "src/kit/window.cjs": "0f1f45f81382eac5a3b682e0e3b807edaf4e6a2cdafbb52594eb3a9ee5495b09",
+    "src/kit/lang.cjs": "c4e4f3eb821f39f90f43ec5b8e66f5373bc718d56bcc17112fa10a09816c3eb7",
+    "src/kit/desktop.cjs": "ca99b9b7df1fa763235f8185b00f449d55a2ceb320cd22b65def99085c30d853",
+    "src/kit/family.cjs": "6ac6aa4f7341272383cfba30ea9f40e007044d49bae9a51ecf3c0db44a57e774",
+    "src/kit/turn.cjs": "aa1714dc2918287cefa24f08340cee2255f4474ba09e28d0502444c46b962b0b"
+  }
+}

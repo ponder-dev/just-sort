@@ -1,0 +1,65 @@
+'use strict';
+
+/*
+ * The small checks the window makes before it touches a file or a folder, kept apart from Electron so they
+ * run, and are tested, without a window.
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+/**
+ * The real path of a file that may be gone. A file chosen and then deleted or moved cannot be resolved, but
+ * the folder it was in usually can: resolve the nearest folder that still exists (so a link such as /var to
+ * /private/var is followed) and put the rest of the name back on it. Nothing is invented: the same path
+ * always gives the same answer, and a path that was never chosen still comes out as one nobody chose.
+ */
+function realOrNearest(p) {
+  const full = path.resolve(String(p));
+  try {
+    return fs.realpathSync(full);
+  } catch (err) {
+    let dir = full;
+    const rest = [];
+    for (;;) {
+      const up = path.dirname(dir);
+      rest.unshift(path.basename(dir));
+      if (up === dir) return full; // no part of it exists
+      dir = up;
+      try {
+        return path.join(fs.realpathSync(dir), ...rest);
+      } catch (e) {
+        // keep going up
+      }
+    }
+  }
+}
+
+/**
+ * What opening a file asks the system to run or mount: programs, installers, scripts, shortcuts that start
+ * something, disk images. Those are shown in their folder instead. Matched on the end of the name, in any case,
+ * and a name that ends in dots or spaces (which Windows drops) is read without them.
+ */
+const RUNNABLE = new RegExp('\\.(' + [
+  // Windows programs, installers and shortcuts
+  'exe', 'com', 'scr', 'pif', 'msi', 'msp', 'mst', 'msix', 'msixbundle', 'appx', 'appxbundle', 'appinstaller', 'application', 'appref-ms', 'gadget',
+  'lnk', 'url', 'scf', 'cpl', 'msc', 'inf', 'reg', 'dll', 'settingcontent-ms', 'library-ms', 'search-ms',
+  // scripts
+  'bat', 'cmd', 'ps1', 'psm1', 'ps1xml', 'psc1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'ws', 'sct', 'hta', 'py', 'pyw', 'pyz', 'rb', 'pl', 'pm', 'php',
+  'jar', 'jnlp', 'sh', 'bash', 'zsh', 'csh', 'ksh', 'fish', 'command', 'tool', 'run', 'bin',
+  // Mac and Linux programs and shortcuts
+  'app', 'workflow', 'action', 'pkg', 'mpkg', 'dmg', 'scpt', 'scptd', 'terminal', 'webloc', 'inetloc', 'desktop', 'appimage', 'deb', 'rpm', 'apk',
+  // disk images, which are mounted when opened
+  'iso', 'img', 'vhd', 'vhdx', 'vmdk',
+].map((e) => e.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|') + ')$', 'i');
+
+function isRunnable(file) {
+  return RUNNABLE.test(String(file).replace(/[. ]+$/, ''));
+}
+
+/** Throws `message` while a long job is running; for the calls that change folders or drop the session. */
+function notWhileRunning(running, message) {
+  if (running) throw new Error(message);
+}
+
+module.exports = { realOrNearest, RUNNABLE, isRunnable, notWhileRunning };

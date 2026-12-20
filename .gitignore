@@ -1,0 +1,13 @@
+node_modules/
+dist/
+vendor/
+strings/.translate.lock
+
+.DS_Store
+._*
+*.log
+core
+
+# Working notes, never committed: they are for us, not documentation.
+TODO.md
+PLAN.md

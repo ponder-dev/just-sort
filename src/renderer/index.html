@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+
+<!-- Built from the kit: the page, the start screen, the run part and the
+     footer come from kit/ (bin/kit-sync). Leave the policy and the footer alone. -->
+
+<!-- Strict on purpose. Nothing loads from the network, so nothing needs to be
+     allowed from it. style-src has no 'unsafe-inline': that permission is the
+     exact thing this policy exists to refuse, so every visual state here is a
+     class or a custom property set from the stylesheet, never a style
+     attribute. justsort-media: is the one scheme the pile's own pictures, videos
+     and sounds come through, and main serves only files that were chosen. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: justsort-media:; media-src 'self' justsort-media:;">
+
+<title>Just Sort</title>
+<!-- The kit first, then this tool's own rules. kit/ is put here by
+     bin/kit-sync and never edited by hand; kit.lock records what it is. -->
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Space for the mac traffic lights, which sit over the content. The whole
+     strip drags the window. -->
+<div class="titlebar"></div>
+
+<main id="app" data-screen="start">
+
+  <!-- The start: drop any pile, then what is in it, by kind, and one button. -->
+  <div class="k-utility" id="column">
+    <div id="start"></div>
+    <!-- A sort left part way: carry on where it was, or start fresh. Shown on the start screen and, for the same pile, after it is dropped. -->
+    <section class="carry" id="carry" hidden></section>
+    <div class="after-file" id="ready">
+      <div class="kinds" id="kinds"></div>
+      <p class="say" id="ready-say"></p>
+      <!-- The settings, on the screen where sorting starts: every one has a sensible choice already. By date is two choices, both off. -->
+      <section class="st-choices" id="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title" data-t>Settings</h2>
+        <p class="muted st-choices-sub" data-t>Every one already has a sensible choice. Most piles never need this.</p>
+        <div class="prow">
+          <b data-t>Where your folders go</b>
+          <span class="grow"></span>
+          <button type="button" class="btn btn-ghost btn-tight" id="dest-change" data-t>Somewhere else</button>
+          <span class="pval mono" id="dest-path"></span>
+        </div>
+        <div class="prow">
+          <b data-t>Also sort by date</b>
+          <span class="grow"></span>
+          <div id="p-bydate"></div>
+          <span class="palt muted" id="p-bydate-alt"></span>
+        </div>
+        <div class="prow">
+          <b data-t>Sort by date inside my folders</b>
+          <span class="grow"></span>
+          <div id="p-inside"></div>
+          <span class="palt muted" id="p-inside-alt"></span>
+        </div>
+        <div class="prow">
+          <b data-t>Identical copies</b>
+          <span class="grow"></span>
+          <div id="p-copies"></div>
+          <span class="palt muted" id="p-copies-alt"></span>
+        </div>
+        <button type="button" class="linky" id="settings-reset" data-t>Back to the usual choices</button>
+      </section>
+      <button type="button" class="btn btn-primary btn-wide k-action" id="start-sorting" data-k-spent data-t>Start sorting</button>
+      <p class="hint" id="ready-hint"></p>
+      <div id="run"></div>
+    </div>
+  </div>
+
+  <!-- Sorting: a few at a time, your folders along the bottom. -->
+  <div id="sorter">
+    <header class="s-top">
+      <div class="s-count">
+        <nav class="crumb" id="crumb" aria-label="Where you are" data-t-aria-label="Where you are" hidden></nav>
+        <p class="s-left"><b id="left-n"></b> <span class="muted" id="left-of"></span></p>
+        <div class="meter" id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <p class="s-saved" id="s-saved" data-t>Your place is saved as you go.</p>
+      </div>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-ghost btn-icon" id="undo-last" title="Take the last move back (Z)" data-t-title="Take the last move back (Z)" aria-label="Take the last move back (Z)" data-t-aria-label="Take the last move back (Z)"></button>
+      <div id="per"></div>
+    </header>
+
+    <!-- The files: three or nine at a time, or one big. -->
+    <section class="stage" id="stage" aria-label="The files to sort" data-t-aria-label="The files to sort"></section>
+
+    <section class="big" id="big">
+      <div class="big-head">
+        <span class="mono" id="big-name"></span>
+        <span class="muted" id="big-facts"></span>
+        <span class="grow"></span>
+        <button type="button" class="btn btn-ghost btn-tight" id="big-back"></button>
+      </div>
+      <div class="big-body" id="big-body"></div>
+    </section>
+
+    <!-- The end of a pass: what was skipped, and what to do with it. -->
+    <section class="endpass" id="endpass">
+      <span class="big-ok" id="end-ok"></span>
+      <h2 id="end-title"></h2>
+      <p class="muted" id="end-line"></p>
+      <div class="skips" id="end-skips"></div>
+      <div class="ep-act">
+        <button type="button" class="btn btn-primary" id="end-review"></button>
+        <button type="button" class="btn btn-ghost" id="end-park"></button>
+      </div>
+      <button type="button" class="linky" id="end-leave" data-t>Leave them and finish</button>
+    </section>
+
+    <p class="keys" id="keys"></p>
+    <div class="shelf-wrap" id="shelf-wrap">
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+        <span id="toast-text"></span>
+        <button type="button" class="linky" id="toast-act" hidden></button>
+        <button type="button" class="linky" id="toast-stop" hidden data-t>Stop</button>
+      </div>
+      <div class="shelf" id="shelf" data-k-scrolls></div>
+    </div>
+  </div>
+
+  <!-- Done: every folder you made, and undo. -->
+  <div id="done">
+    <div class="done-card">
+      <span class="big-ok" id="done-ok"></span>
+      <h2 id="done-title"></h2>
+      <p class="muted" id="done-line"></p>
+      <ul class="dlist" id="done-list" data-k-scrolls></ul>
+      <p class="hint" id="done-hint"></p>
+      <ul class="k-notes" id="done-notes"></ul>
+      <div class="dact">
+        <button type="button" class="btn btn-ghost" id="done-up" hidden></button>
+        <button type="button" class="btn btn-ghost" id="done-undo"></button>
+        <button type="button" class="btn btn-primary" id="done-open"></button>
+      </div>
+      <button type="button" class="linky" id="done-another" data-t>Sort another pile</button>
+    </div>
+  </div>
+</main>
+
+<!-- Filled by Kit.footer(): the licences and the language, the family promise, the credit. -->
+<footer></footer>
+
+<!-- strings.js first: every language's words, which kit.js reads as it
+     starts (generated by bin/strings, never edited by hand). -->
+<script src="strings.js"></script>
+<script src="../plan.js"></script>
+<script src="kit/kit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
