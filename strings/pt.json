@@ -3,10 +3,9 @@
     "language": "Portuguese (Brazil)",
     "machine": true,
     "date": "2026-12-20",
-    "run": 108,
+    "run": 111,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{count} sorted into {folders}": "{count} organizados em {folders}",
   "{files}, {size}": "{files}, {size}",
@@ -46,10 +45,10 @@
     "many": "{n} arquivos ainda estão na lixeira, tire-os de lá manualmente",
     "other": "{n} arquivos ainda estão na lixeira, tire-os de lá manualmente"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-    "one": "{n} arquivo foi movido ou excluído desde então e ficou de fora.",
-    "many": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora.",
-    "other": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora."
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+    "one": "{n} arquivo foi movido ou excluído desde então e ficou de fora: {names}.",
+    "many": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}.",
+    "other": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}."
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
     "one": "{n} arquivo oculto ou de sistema fica de fora.",
@@ -71,6 +70,11 @@
     "one": "{n} ficou onde estava",
     "many": "{n} ficaram onde estavam",
     "other": "{n} ficaram onde estavam"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+    "one": "{n} arquivo novo entrou na pilha, aguardando para ser organizado.",
+    "many": "{n} arquivos novos entraram na pilha, aguardando para serem organizados.",
+    "other": "{n} arquivos novos entraram na pilha, aguardando para serem organizados."
   },
   "{n} page|{n} pages": {
     "one": "{n} página",
@@ -122,7 +126,9 @@
   "{name} is not waiting to be sorted.": "{name} não está aguardando para ser organizado.",
   "{name} is one of your folders now.": "{name} agora é uma das suas pastas.",
   "{name} was not set aside.": "{name} não foi deixado de lado.",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name}: {sorted} organizados, faltam {left}, {n} novos desde a última vez.",
   "{name}: {sorted} sorted, {left} left.": "{name}: {sorted} organizados, faltam {left}.",
+  "{names} and {n} more": "{names} e mais {n}",
   "{path} is a file, not a folder.": "{path} é um arquivo, não uma pasta.",
   "{path} is not a folder.": "{path} não é uma pasta.",
   "{total}: {parts}": "{total}: {parts}",

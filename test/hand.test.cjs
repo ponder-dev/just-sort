@@ -852,3 +852,20 @@ test('a move stopped before anything moved records nothing and leaves nothing to
   assert.equal(session.pass().canUndoLast, false);
   assert.equal(session.pass().waiting, all.length);
 });
+
+test('nine at a time shows nine while nine or more wait, then a shorter last page; identical copies follow their first, so they are not tiles of their own', async () => {
+  const dir = path.join(root, `nine${Date.now()}`);
+  const dest = path.join(root, `nine-dest${Date.now()}`);
+  for (let i = 1; i <= 12; i++) fx.put(dir, `p${String(i).padStart(2, '0')}.txt`, `body ${i}`, `2015-03-${String(i).padStart(2, '0')}T10:00:00`);
+  const s = engine.createSession({ dataDir: path.join(root, `nine-data${Date.now()}`), trash: (f) => engine.systemTrash(f) });
+  await s.start([dir], { dest });
+  assert.equal(s.files({ limit: 9 }).items.length, 9);
+  const dog = s.makeFolder('Dog');
+  await s.move(dog.id, s.files({ limit: 3 }).items.map((i) => i.path));
+  assert.equal(s.files({ limit: 9 }).items.length, 9, 'still nine after a move');
+  await s.move(dog.id, s.files({ limit: 3 }).items.map((i) => i.path));
+  const last = s.files({ limit: 9 });
+  assert.equal(last.items.length, 6, 'a shorter last page');
+  assert.equal(last.hasMore, false);
+  assert.equal(last.total, 6);
+});

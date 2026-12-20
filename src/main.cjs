@@ -753,7 +753,7 @@ function registerHandlers({ argv = process.argv } = {}) {
      there: the page never names a file or a folder for it. */
 
   // { paths?: [what was just dropped] }. Is there a place to carry on from, and what does it say?
-  ipcMain.handle('place-find', (_e, request) => {
+  ipcMain.handle('place-find', async (_e, request) => {
     if (beltTurn && beltTurn.workDir) return { mode: 'none' };
     const found = place.load(placeDir(), savedPlaceNote());
     if (found.state === 'none') return { mode: 'none' };
@@ -762,20 +762,22 @@ function registerHandlers({ argv = process.argv } = {}) {
     if (dropped && !place.samePile(found.snap, dropped, guards.realOrNearest)) return { mode: 'other' };
     let c;
     try { c = place.clean(found.snap, { dataDir: engine.dataDir() }); } catch { return { mode: 'damaged', note: savedPlaceNote() }; }
+    let added = 0;
+    try { added = (await engine.createSession({}).newSince(found.snap)).length; } catch { /* nothing new is known */ }
     return {
-      mode: 'offer', sorted: c.sorted, left: c.left, total: c.total, dropped: c.dropped,
+      mode: 'offer', sorted: c.sorted, left: c.left + added, total: c.total + added, dropped: c.dropped, droppedNames: c.droppedNames, added,
       names: found.snap.roots.map((r) => path.basename(r)), savedAt: found.snap.savedAt,
     };
   });
 
   // Carries on: the same kind of answer as sort-start, from the saved place.
-  ipcMain.handle('place-resume', () => {
+  ipcMain.handle('place-resume', async () => {
     notWhileMoving();
     const found = place.load(placeDir(), savedPlaceNote());
     if (found.state !== 'ok') throw new Error(found.note || words.t('There is no saved place to carry on from.'));
     const ffmpeg = ffmpegPath() || undefined;
     const session = engine.createSession({ trash: sortTrash(), ffmpeg, onChange: rememberPlace });
-    const result = session.restore(found.snap);
+    const result = await session.carryOn(found.snap);
     quick = session;
     allowMedia(result.roots);
     for (const f of session.snapshot().sets.flatMap((x) => [x.base, x.override, ...x.folders.map((y) => y.path)])) if (f) grant(f);
@@ -797,9 +799,11 @@ function registerHandlers({ argv = process.argv } = {}) {
   ipcMain.handle('sort-files', async (_e, request) => {
     const session = needQuick();
     const page = session.files(request || {});
+    // Big enough for the tile it fills: three at a time have the room, nine are small.
+    const size = Math.max(200, Math.min(1000, Math.floor(Number(request && request.size)) || 480));
     page.items = await Promise.all(page.items.map(async (it) => {
       let shown;
-      try { shown = shownOf(await session.preview(it.path, previewOptions({ size: 480 }))); } catch (err) { shown = { how: 'card', url: null, playUrl: null, text: null, peaks: null, seconds: null, pages: null, page: null, canPage: false, note: null }; }
+      try { shown = shownOf(await session.preview(it.path, previewOptions({ size }))); } catch (err) { shown = { how: 'card', url: null, playUrl: null, text: null, peaks: null, seconds: null, pages: null, page: null, canPage: false, note: null }; }
       return { ...it, ...shown };
     }));
     return page;

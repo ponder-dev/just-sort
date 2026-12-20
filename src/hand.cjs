@@ -315,14 +315,15 @@ module.exports = function install(engine) {
      * the logs of the moves made before. Nothing on the disk changes. Returns
      * the same sort of thing start does, with `dropped`, `sorted` and `left`.
      */
-    function restore(saved) {
+    function restore(saved, { added = [] } = {}) {
       if (state.passes.length) throw failure('usage', say().t('This session has already started on a pile. Start a new session for another.'));
       const cleaned = place.clean(saved, { dataDir: dataDir || engine.dataDir() });
       const snap = cleaned.snap;
-      const plans = snap.plans.map((pl) => plan.resolve({
+      const pileAt = snap.passes.find((x) => x.kind === 'pile').plan;
+      const plans = snap.plans.map((pl, at) => plan.resolve({
         schema: plan.SCHEMA, dest: pl.dest, by: pl.by, fileDate: pl.fileDate, duplicates: pl.duplicates, roots: pl.roots,
         groups: [], near: [], excluded: [],
-        items: pl.items.map((i) => ({ ...i, dhash: null, width: null, height: null, sharpness: null, nearGroup: null, reject: false, to: null, choice: null, action: 'leave' })),
+        items: (at === pileAt ? pl.items.concat(added.map((i) => ({ ...i, pass: 2, choice: null }))) : pl.items).map((i) => ({ ...i, dhash: null, width: null, height: null, sharpness: null, nearGroup: null, reject: false, to: null, choice: null, action: 'leave' })),
       }));
       const sets = snap.sets.map((s) => ({ folders: s.folders.map((f) => ({ ...f })), override: s.override, base: s.base ? () => s.base : null }));
       state.roots = snap.roots;
@@ -332,6 +333,7 @@ module.exports = function install(engine) {
       state.dateUndone = !!snap.dateUndone;
       state.seq = snap.seq; state.nextPass = snap.nextPass; state.nextFolder = snap.nextFolder;
       const lefts = plans.map((pl) => new Map(plan.leftovers(pl).map((e) => [e.path, e])));
+      let joined = 0;
       for (const sp of snap.passes) {
         const entries = [];
         const status = new Map();
@@ -341,13 +343,22 @@ module.exports = function install(engine) {
           entries.push(e);
           status.set(file, ({ w: 'waiting', s: 'skipped', m: 'moved' })[sp.status[i]]);
         });
+        if (sp.kind === 'pile' && sp.plan === pileAt && !joined) {
+          // What is new joins the end of the pile, waiting.
+          const had = new Set(sp.entries);
+          for (const i of added) {
+            const e = lefts[sp.plan].get(i.path);
+            if (!e || had.has(i.path) || i.copyOf) continue;
+            entries.push(e); status.set(i.path, 'waiting'); joined++;
+          }
+        }
         state.passes.push({
           id: sp.id, kind: sp.kind, parentId: sp.parentId, folderId: sp.folderId, plan: plans[sp.plan], entries, status, set: sets[sp.set],
           batches: sp.batches.map((b) => ({ ...b, folderIds: b.folderIds || undefined })),
         });
       }
       state.plan = plans[snap.passes.find((x) => x.kind === 'pile').plan];
-      state.plan.totals = { ...state.plan.totals, files: snap.filesTotal };
+      state.plan.totals = { ...state.plan.totals, files: snap.filesTotal + added.filter((i) => !i.copyOf).length };
       const ok = snap.stack.length && snap.stack.every((id) => state.passes.some((x) => x.id === id));
       state.stack = ok ? snap.stack : [state.passes.find((x) => x.kind === 'pile').id];
       const pile = state.passes.find((x) => x.kind === 'pile');
@@ -357,9 +368,47 @@ module.exports = function install(engine) {
         byDate: !!state.settings.byDate, dateInside: state.settings.dateInside,
         summary: state.dateResult ? state.dateResult.summary : null, log: state.dateLog,
         byFolder: dateFolders(), roots: [...state.roots],
-        dropped: cleaned.dropped, sorted: cleaned.sorted, left: cleaned.left,
+        dropped: cleaned.dropped, droppedNames: cleaned.droppedNames, added: joined, sorted: cleaned.sorted, left: count(pile, 'waiting') + count(pile, 'skipped'),
         pass: pass(),
       };
+    }
+
+    /** Every ordinary file in the saved pile that the place does not know yet: new since it was saved. Never throws; a pile that cannot be read has nothing new. */
+    async function newSince(saved, { ctl } = {}) {
+      let snap;
+      try { snap = place.validate(saved); } catch { return []; }
+      const pile = snap.passes.find((x) => x.kind === 'pile');
+      const moved = [];
+      for (const log of [snap.dateLog, snap.dateResult && snap.dateResult.log].filter(Boolean)) {
+        try {
+          const st = engine.logState(log);
+          for (const m of [...st.moves, ...st.trashed]) { if (m.from) moved.push(m.from); if (m.to) moved.push(m.to); }
+        } catch { /* no log, nothing to know from it */ }
+      }
+      const known = place.known(snap, moved);
+      let scanned;
+      try { scanned = await engine.scan(snap.roots, { dest: snap.plans[pile.plan].dest, ctl }); } catch { return []; }
+      return scanned.files.map((f) => f.path).filter((f) => !known.has(f));
+    }
+
+    /**
+     * restore, plus what is new in the pile: it is read (dates and identical copies, as at the start)
+     * and joins the pile waiting, by hand. Async because it reads the disk.
+     */
+    async function carryOn(saved, opts = {}) {
+      const fresh = await newSince(saved, opts);
+      let added = [];
+      if (fresh.length) {
+        const s = saved.settings || {};
+        try {
+          const built = await engine.buildPlan(fresh, {
+            dest: saved.plans[saved.passes.find((x) => x.kind === 'pile').plan].dest,
+            by: s.by, fileDate: s.fileDate, duplicates: s.duplicates, ffmpeg: options.ffmpeg, ctl: opts.ctl,
+          });
+          added = allByHand(built).items;
+        } catch (err) { if (err && err.code === 'cancelled') throw err; /* unreadable new files are left for next time */ }
+      }
+      return restore(saved, { added });
     }
 
     /* ---- the start ---- */
@@ -876,7 +925,7 @@ module.exports = function install(engine) {
       move: keeps(move), reviewSkipped: keeps(reviewSkipped), parkSkipped: keeps(parkSkipped), sortAgain: keeps(sortAgain),
       datesInside: keeps(datesInsideFolders), setDateInside: keeps(setDateInside),
       undoLast: keeps(undoLast), undoPass: keeps(undoPass), undoAll: keeps(undoAll), summary,
-      snapshot, restore,
+      snapshot, restore, carryOn, newSince,
       get settings() { return state.settings; },
     };
   }

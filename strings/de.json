@@ -3,10 +3,9 @@
     "language": "German",
     "machine": true,
     "date": "2026-12-20",
-    "run": 108,
+    "run": 111,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{count} sorted into {folders}": "{count} in {folders} einsortiert",
   "{files}, {size}": "{files}, {size}",
@@ -39,9 +38,9 @@
     "one": "{n} Datei liegt noch im Papierkorb, bitte holen Sie sie von Hand heraus",
     "other": "{n} Dateien liegen noch im Papierkorb, bitte holen Sie sie von Hand heraus"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-    "one": "{n} Datei wurde seitdem verschoben oder gelöscht und wird daher ausgelassen.",
-    "other": "{n} Dateien wurden seitdem verschoben oder gelöscht und werden daher ausgelassen."
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+    "one": "{n} Datei wurde inzwischen verschoben oder gelöscht und wird daher ausgelassen: {names}.",
+    "other": "{n} Dateien wurden inzwischen verschoben oder gelöscht und werden daher ausgelassen: {names}."
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
     "one": "{n} versteckte oder Systemdatei bleibt unberührt.",
@@ -60,6 +59,10 @@
   "{n} left where it was|{n} left where they were": {
     "one": "{n} am alten Ort belassen",
     "other": "{n} am alten Ort belassen"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+    "one": "{n} neue Datei ist zum Stapel hinzugekommen und wartet auf das Sortieren.",
+    "other": "{n} neue Dateien sind zum Stapel hinzugekommen und warten auf das Sortieren."
   },
   "{n} page|{n} pages": {
     "one": "{n} Seite",
@@ -104,7 +107,9 @@
   "{name} is not waiting to be sorted.": "{name} wartet nicht auf das Sortieren.",
   "{name} is one of your folders now.": "{name} ist jetzt einer Ihrer Ordner.",
   "{name} was not set aside.": "{name} wurde nicht beiseitegelegt.",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name}: {sorted} sortiert, {left} übrig, {n} neu seit dem letzten Mal.",
   "{name}: {sorted} sorted, {left} left.": "{name}: {sorted} sortiert, {left} übrig.",
+  "{names} and {n} more": "{names} und {n} weitere",
   "{path} is a file, not a folder.": "{path} ist eine Datei, kein Ordner.",
   "{path} is not a folder.": "{path} ist kein Ordner.",
   "{total}: {parts}": "{total}: {parts}",

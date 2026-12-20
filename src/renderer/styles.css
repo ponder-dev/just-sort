@@ -53,22 +53,24 @@
 /* the stage: a container the tiles measure themselves against, so a tile is never taller than the room it has */
 .stage { flex: 1; min-height: 0; container-type: size; position: relative; }
 .stage[hidden] { display: none; }
-.grid { height: 100%; display: grid; align-content: center; justify-content: center; }
-.grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
-.grid.nine { grid-template-columns: repeat(3, var(--cell)); grid-template-rows: repeat(3, auto); gap: var(--space-2) var(--space-3); --cell: min(168px, calc((100cqh - 16px) / 3 - 18px)); }
+/* the files fill the stage: the cells share all of its width and height, and each picture takes what its cell has */
+.grid { height: 100%; display: grid; }
+.grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--space-4); }
+.grid.nine { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
 .grid.loading { opacity: .45; }
 
-.tile { position: relative; border-radius: var(--radius); padding: 6px; background: var(--panel); border: 2px solid transparent; min-width: 0; cursor: pointer; transition: border-color var(--quick), background var(--quick), opacity var(--quick); }
+.tile { position: relative; display: flex; flex-direction: column; min-height: 0; border-radius: var(--radius); padding: 6px; background: var(--panel); border: 2px solid transparent; min-width: 0; cursor: pointer; transition: border-color var(--quick), background var(--quick), opacity var(--quick); }
 .tile.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .tile.gone { opacity: .28; }
 .tile.playing .pic { box-shadow: 0 0 0 2px var(--accent-hot), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); }
-.grid.three .pic { width: min(100%, calc(100cqh - 62px)); }
-.grid.nine .pic { width: 100%; }
+.grid .tile > .pic { flex: 1; min-height: 0; width: 100%; aspect-ratio: auto; margin: 0; }
+.grid .tile > .pic > img { object-fit: contain; }
+.grid .tile > .pic > video { object-fit: contain; }
 .grid.nine .tile { padding: 4px; }
 .pic { position: relative; aspect-ratio: 1 / 1; margin: 0 auto; border-radius: var(--radius-sm); overflow: hidden; background: var(--panel-2); }
 .pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .pic > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--bg); }
-.nm { font-size: var(--size-xs); color: var(--muted); margin: 6px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm { flex: none; font-size: var(--size-xs); color: var(--muted); margin: 6px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .grid.nine .nm { display: none; }
 .tick { position: absolute; left: 10px; top: 10px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 85%, transparent); background: color-mix(in srgb, var(--bg) 40%, transparent); display: grid; place-items: center; color: var(--on-accent); }
 .tick svg { width: 13px; height: 13px; stroke-width: 2.8; }
@@ -123,10 +125,17 @@
 .paper { background: var(--text); color: var(--bg); display: grid; place-items: end center; padding-top: 12px; }
 .sheetpg { width: 74%; height: 100%; background: var(--text); color: var(--bg); border-radius: 3px 3px 0 0; padding: 9% 8%; overflow: hidden; display: flex; flex-direction: column; gap: 3px; box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 60%, transparent); }
 .paper .sheetpg { background: color-mix(in srgb, var(--text) 94%, var(--bg)); }
-.sheetpg pre { margin: 0; font: 9px/1.35 var(--font-mono); white-space: pre-wrap; word-break: break-word; overflow: hidden; color: var(--bg); }
+.sheetpg pre { margin: 0; font: 11px/1.4 var(--font-mono); white-space: pre-wrap; word-break: break-word; overflow: hidden; color: var(--bg); }
 .docbox { background: var(--panel-2); }
 .docbox > img { object-fit: contain; }
-.grid.nine .sheetpg pre { font-size: 7px; }
+.grid.nine .sheetpg pre { font-size: 9px; }
+.csvgrid { border-collapse: collapse; width: 100%; table-layout: fixed; font: 11px/1.4 var(--font-mono); color: var(--bg); }
+.csvgrid td { border-bottom: 1px solid color-mix(in srgb, var(--bg) 18%, transparent); padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csvgrid tr:first-child td { font-weight: 700; }
+.grid.nine .csvgrid { font-size: 9px; }
+.grid .tile > .paper { place-items: stretch; padding: 0; }
+.grid .tile > .paper .sheetpg { width: 100%; border-radius: 0; box-shadow: none; padding: 38px 12px 8px; }
+.grid.nine .tile > .paper .sheetpg { padding: 6px 8px 6px 32px; }
 .other { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); text-align: center; padding: var(--space-2); }
 .other svg { width: 40px; height: 40px; stroke-width: 1.5; }
 .other b { color: var(--text); font-size: var(--size-md); }

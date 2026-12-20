@@ -27,6 +27,7 @@ const path = require('node:path');
 
 const SCHEMA = 'justsort.place/1';
 const NAME = 'place.json';
+const NAMED = 5; // how many dropped files are named; the rest are only counted
 const STATUS = Object.freeze({ waiting: 'w', skipped: 's', moved: 'm' });
 
 const fileOf = (dir) => path.join(dir, NAME);
@@ -141,6 +142,7 @@ function clean(snap, { dataDir } = {}) {
   const folderById = new Map(next.sets.flatMap((s) => s.folders.map((f) => [f.id, f])));
   const droppedByPlan = next.plans.map(() => new Set());
   let dropped = 0;
+  const droppedNames = [];
   for (const p of next.passes) {
     const bound = p.kind === 'folder' ? (folderById.get(p.folderId) || {}).path : null;
     const entries = [];
@@ -151,7 +153,7 @@ function clean(snap, { dataDir } = {}) {
       if (code === 'm') { entries.push(file); status += code; return; }
       if (fits && isFile(file)) { entries.push(file); status += code; return; }
       droppedByPlan[p.plan].add(file);
-      if (p.kind === 'pile') dropped++;
+      if (p.kind === 'pile') { dropped++; if (droppedNames.length < NAMED && !droppedNames.includes(path.basename(file))) droppedNames.push(path.basename(file)); }
     });
     p.entries = entries;
     p.status = status;
@@ -167,7 +169,25 @@ function clean(snap, { dataDir } = {}) {
   next.sorted = counts.sorted;
   next.left = counts.left;
   next.total = counts.total;
-  return { snap: next, dropped, sorted: counts.sorted, left: counts.left, total: counts.total };
+  return { snap: next, dropped, droppedNames, sorted: counts.sorted, left: counts.left, total: counts.total };
+}
+
+/**
+ * Every path a saved place already knows about, so a scan of the pile can tell
+ * what is new: the files it lists (waiting, skipped, sorted), both ends of
+ * every move it logged, and (via `moved`, read from the logs by the caller) the
+ * files the first pass by date moved or trashed. Anything inside a folder the
+ * person sorts into is also not new: Just Sort put it there, or they did.
+ */
+function known(snap, moved = []) {
+  const files = new Set(moved);
+  for (const pl of snap.plans) for (const it of pl.items) files.add(it.path);
+  for (const p of snap.passes) {
+    for (const e of p.entries) files.add(e);
+    for (const b of p.batches) for (const f of b.files) { files.add(f.from); files.add(f.to); }
+  }
+  const folders = snap.sets.flatMap((s) => [...s.folders.map((f) => f.path), s.override, s.base]).filter(Boolean);
+  return { has: (file) => files.has(file) || folders.some((d) => within(file, d)) };
 }
 
 /** How many of the pile are sorted and how many are left (waiting or set aside), from a snapshot. */
@@ -187,4 +207,4 @@ function samePile(snap, paths, realOf = (p) => path.resolve(p)) {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
-module.exports = { SCHEMA, NAME, STATUS, save, load, clear, clean, countsOf, samePile, validate, fileOf };
+module.exports = { SCHEMA, NAME, NAMED, STATUS, known, save, load, clear, clean, countsOf, samePile, validate, fileOf };

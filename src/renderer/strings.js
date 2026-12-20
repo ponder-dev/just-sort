@@ -249,10 +249,10 @@
    "many": "{n} archivos siguen en la papelera, sácalos a mano",
    "other": "{n} archivos siguen en la papelera, sácalos a mano"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-   "one": "{n} archivo se ha movido o eliminado desde entonces, así que se deja fuera.",
-   "many": "{n} archivos se han movido o eliminado desde entonces, así que se dejan fuera.",
-   "other": "{n} archivos se han movido o eliminado desde entonces, así que se dejan fuera."
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+   "one": "Desde entonces se ha movido o eliminado {n} archivo, así que queda fuera: {names}.",
+   "many": "Desde entonces se han movido o eliminado {n} archivos, así que quedan fuera: {names}.",
+   "other": "Desde entonces se han movido o eliminado {n} archivos, así que quedan fuera: {names}."
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
    "one": "{n} archivo oculto o del sistema se deja tal cual.",
@@ -274,6 +274,11 @@
    "one": "{n} se quedó donde estaba",
    "many": "{n} se quedaron donde estaban",
    "other": "{n} se quedaron donde estaban"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+   "one": "{n} archivo nuevo se ha sumado al montón, pendiente de ordenar.",
+   "many": "{n} archivos nuevos se han sumado al montón, pendientes de ordenar.",
+   "other": "{n} archivos nuevos se han sumado al montón, pendientes de ordenar."
   },
   "{n} page|{n} pages": {
    "one": "{n} página",
@@ -325,7 +330,9 @@
   "{name} is not waiting to be sorted.": "{name} no está pendiente de ordenar.",
   "{name} is one of your folders now.": "{name} ya es una de tus carpetas.",
   "{name} was not set aside.": "{name} no se había omitido.",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name}: {sorted} ordenados, {left} por ordenar, {n} nuevos desde la última vez.",
   "{name}: {sorted} sorted, {left} left.": "{name}: {sorted} ordenados, {left} por ordenar.",
+  "{names} and {n} more": "{names} y {n} más",
   "{path} is a file, not a folder.": "{path} es un archivo, no una carpeta.",
   "{path} is not a folder.": "{path} no es una carpeta.",
   "{total}: {parts}": "{total}: {parts}",
@@ -792,10 +799,10 @@
    "many": "{n} arquivos ainda estão na lixeira, tire-os de lá manualmente",
    "other": "{n} arquivos ainda estão na lixeira, tire-os de lá manualmente"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-   "one": "{n} arquivo foi movido ou excluído desde então e ficou de fora.",
-   "many": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora.",
-   "other": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora."
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+   "one": "{n} arquivo foi movido ou excluído desde então e ficou de fora: {names}.",
+   "many": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}.",
+   "other": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}."
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
    "one": "{n} arquivo oculto ou de sistema fica de fora.",
@@ -817,6 +824,11 @@
    "one": "{n} ficou onde estava",
    "many": "{n} ficaram onde estavam",
    "other": "{n} ficaram onde estavam"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+   "one": "{n} arquivo novo entrou na pilha, aguardando para ser organizado.",
+   "many": "{n} arquivos novos entraram na pilha, aguardando para serem organizados.",
+   "other": "{n} arquivos novos entraram na pilha, aguardando para serem organizados."
   },
   "{n} page|{n} pages": {
    "one": "{n} página",
@@ -868,7 +880,9 @@
   "{name} is not waiting to be sorted.": "{name} não está aguardando para ser organizado.",
   "{name} is one of your folders now.": "{name} agora é uma das suas pastas.",
   "{name} was not set aside.": "{name} não foi deixado de lado.",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name}: {sorted} organizados, faltam {left}, {n} novos desde a última vez.",
   "{name}: {sorted} sorted, {left} left.": "{name}: {sorted} organizados, faltam {left}.",
+  "{names} and {n} more": "{names} e mais {n}",
   "{path} is a file, not a folder.": "{path} é um arquivo, não uma pasta.",
   "{path} is not a folder.": "{path} não é uma pasta.",
   "{total}: {parts}": "{total}: {parts}",
@@ -1336,10 +1350,10 @@
    "many": "{n} fichiers encore dans la corbeille, sortez-les à la main",
    "other": "{n} fichiers encore dans la corbeille, sortez-les à la main"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-   "one": "{n} fichier a été déplacé ou supprimé depuis, il est donc laissé de côté.",
-   "many": "{n} fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté.",
-   "other": "{n} fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté."
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+   "one": "{n} fichier a été déplacé ou supprimé depuis, il est donc laissé de côté : {names}.",
+   "many": "{n} de fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}.",
+   "other": "{n} fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}."
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
    "one": "{n} fichier caché ou système n'est pas touché.",
@@ -1361,6 +1375,11 @@
    "one": "{n} laissé à sa place",
    "many": "{n} laissés à leur place",
    "other": "{n} laissés à leur place"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+   "one": "{n} nouveau fichier a rejoint la pile, en attente de tri.",
+   "many": "{n} de nouveaux fichiers ont rejoint la pile, en attente de tri.",
+   "other": "{n} nouveaux fichiers ont rejoint la pile, en attente de tri."
   },
   "{n} page|{n} pages": {
    "one": "{n} page",
@@ -1412,7 +1431,9 @@
   "{name} is not waiting to be sorted.": "{name} n'attend pas d'être trié.",
   "{name} is one of your folders now.": "{name} fait maintenant partie de vos dossiers.",
   "{name} was not set aside.": "{name} n'a pas été mis de côté.",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name} : {sorted} triés, encore {left}, {n} nouveaux depuis la dernière fois.",
   "{name}: {sorted} sorted, {left} left.": "{name} (triés : {sorted}, encore {left}).",
+  "{names} and {n} more": "{names} et {n} de plus",
   "{path} is a file, not a folder.": "{path} est un fichier, pas un dossier.",
   "{path} is not a folder.": "{path} n'est pas un dossier.",
   "{total}: {parts}": "{total} : {parts}",
@@ -1859,9 +1880,9 @@
    "one": "{n} Datei liegt noch im Papierkorb, bitte holen Sie sie von Hand heraus",
    "other": "{n} Dateien liegen noch im Papierkorb, bitte holen Sie sie von Hand heraus"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-   "one": "{n} Datei wurde seitdem verschoben oder gelöscht und wird daher ausgelassen.",
-   "other": "{n} Dateien wurden seitdem verschoben oder gelöscht und werden daher ausgelassen."
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+   "one": "{n} Datei wurde inzwischen verschoben oder gelöscht und wird daher ausgelassen: {names}.",
+   "other": "{n} Dateien wurden inzwischen verschoben oder gelöscht und werden daher ausgelassen: {names}."
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
    "one": "{n} versteckte oder Systemdatei bleibt unberührt.",
@@ -1880,6 +1901,10 @@
   "{n} left where it was|{n} left where they were": {
    "one": "{n} am alten Ort belassen",
    "other": "{n} am alten Ort belassen"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+   "one": "{n} neue Datei ist zum Stapel hinzugekommen und wartet auf das Sortieren.",
+   "other": "{n} neue Dateien sind zum Stapel hinzugekommen und warten auf das Sortieren."
   },
   "{n} page|{n} pages": {
    "one": "{n} Seite",
@@ -1924,7 +1949,9 @@
   "{name} is not waiting to be sorted.": "{name} wartet nicht auf das Sortieren.",
   "{name} is one of your folders now.": "{name} ist jetzt einer Ihrer Ordner.",
   "{name} was not set aside.": "{name} wurde nicht beiseitegelegt.",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name}: {sorted} sortiert, {left} übrig, {n} neu seit dem letzten Mal.",
   "{name}: {sorted} sorted, {left} left.": "{name}: {sorted} sortiert, {left} übrig.",
+  "{names} and {n} more": "{names} und {n} weitere",
   "{path} is a file, not a folder.": "{path} ist eine Datei, kein Ordner.",
   "{path} is not a folder.": "{path} ist kein Ordner.",
   "{total}: {parts}": "{total}: {parts}",
@@ -2345,8 +2372,8 @@
   "{n} file still in the trash, take it out of it by hand|{n} files still in the trash, take them out of it by hand": {
    "other": "{n}個のファイルがゴミ箱に残っています（手動で取り出してください）"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-   "other": "その後{n}件のファイルが移動または削除されたため、対象から外しました。"
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+   "other": "{n}件のファイルはその後移動または削除されたため、除外しました：{names}。"
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
    "other": "隠しファイルとシステムファイル{n}個はそのままにします。"
@@ -2362,6 +2389,9 @@
   "{n} left": "残り{n}",
   "{n} left where it was|{n} left where they were": {
    "other": "{n}件はそのまま"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+   "other": "新しいファイル{n}件が加わり、仕分け待ちになりました。"
   },
   "{n} page|{n} pages": {
    "other": "{n}ページ"
@@ -2399,7 +2429,9 @@
   "{name} is not waiting to be sorted.": "{name}は仕分け待ちではありません。",
   "{name} is one of your folders now.": "{name}を仕分け先のフォルダに追加しました。",
   "{name} was not set aside.": "{name}はスキップされていません。",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name}：{sorted}件を仕分け済み、残り{left}、前回から{n}件追加。",
   "{name}: {sorted} sorted, {left} left.": "{name}：{sorted}件を仕分け済み、残り{left}件。",
+  "{names} and {n} more": "{names}、ほか{n}件",
   "{path} is a file, not a folder.": "{path}はフォルダではなくファイルです。",
   "{path} is not a folder.": "{path}はフォルダではありません。",
   "{total}: {parts}": "{total}：{parts}",

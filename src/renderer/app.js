@@ -263,6 +263,25 @@ function waveBars(peaks, n, name) {
   return wave;
 }
 
+/** The first rows of a table file, split into cells (quotes kept together). Comma, semicolon or tab; null when it does not look like one. */
+function tableOf(text, sep = null) {
+  const lines = text.split('\n').slice(0, 14);
+  const first = lines[0] || '';
+  const by = sep || [',', ';', '\t'].map((c) => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  if (first.split(by).length < 2) return null;
+  return lines.map((line) => {
+    const cells = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (quoted) { if (c === '"' && line[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; } else if (c === '"') quoted = true; else if (c === by) { cells.push(cell); cell = ''; } else cell += c;
+    }
+    cells.push(cell);
+    return cells.slice(0, 8);
+  });
+}
+
 const badge = (cls, text) => h('span', cls, text);
 
 /**
@@ -309,8 +328,14 @@ function picFor(it, ctx = 'tile') {
   } else if (it.how === 'text' && it.text) {
     pic.classList.add('paper');
     const sheet = h('div', 'sheetpg');
-    const pre = h('pre', '', it.text.split('\n').slice(0, 14).join('\n'));
-    sheet.append(pre);
+    const rows = /^(csv|tsv)$/i.test(ext) ? tableOf(it.text, /^tsv$/i.test(ext) ? '\t' : null) : null;
+    if (rows) {
+      const grid = h('table', 'csvgrid');
+      for (const row of rows) { const tr = h('tr'); for (const cell of row) tr.append(h('td', '', cell)); grid.append(tr); }
+      sheet.append(grid);
+    } else {
+      sheet.append(h('pre', '', it.text));
+    }
     pic.append(sheet);
     if (ext && tile) pic.append(badge('badge-r', ext));
   } else {
@@ -589,7 +614,7 @@ async function refresh() {
   let page;
   stage.firstChild && stage.firstChild.classList && stage.firstChild.classList.add('loading');
   try {
-    page = await api.sortFiles({ offset: 0, limit: per() });
+    page = await api.sortFiles({ offset: 0, limit: per(), size: per() === 9 ? 480 : 900 });
   } catch (err) {
     toast(plainError(err), { bad: true });
     return;
@@ -1404,8 +1429,14 @@ function paintCarry(r) {
     return;
   }
   const names = (r.names || []).length === 1 ? r.names[0] : tn((r.names || []).length, '{n} item', '{n} items');
-  carryBox.append(h('p', 'carry-line', t('{name}: {sorted} sorted, {left} left.', { name: names, sorted: num(r.sorted), left: num(r.left) })));
-  if (r.dropped) carryBox.append(h('p', 'hint', tn(r.dropped, '{n} file was moved or deleted since, so it is left out.', '{n} files were moved or deleted since, so they are left out.')));
+  carryBox.append(h('p', 'carry-line', r.added
+    ? t('{name}: {sorted} sorted, {left} left, {n} new since last time.', { name: names, sorted: num(r.sorted), left: num(r.left), n: num(r.added) })
+    : t('{name}: {sorted} sorted, {left} left.', { name: names, sorted: num(r.sorted), left: num(r.left) })));
+  if (r.dropped) {
+    const shown = (r.droppedNames || []).join(', ');
+    const list = r.dropped > (r.droppedNames || []).length ? t('{names} and {n} more', { names: shown, n: num(r.dropped - r.droppedNames.length) }) : shown;
+    carryBox.append(h('p', 'hint', tn(r.dropped, '{n} file was moved or deleted since, so it is left out: {names}.', '{n} files were moved or deleted since, so they are left out: {names}.', { names: list })));
+  }
   const act = h('div', 'carry-act');
   const go = button('btn btn-primary btn-tight', t('Carry on where you left off'), () => carryOn());
   go.id = 'carry-on';
@@ -1454,6 +1485,7 @@ async function carryOn() {
   screen('sort');
   mode('stage');
   await refresh();
+  if (r.added) toast(tn(r.added, '{n} new file joined the pile, waiting to be sorted.', '{n} new files joined the pile, waiting to be sorted.'));
 }
 
 /* --- keys --------------------------------------------------------------------------- */

@@ -3,10 +3,9 @@
     "language": "Japanese",
     "machine": true,
     "date": "2026-12-20",
-    "run": 108,
+    "run": 111,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
-    "reused": 1
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{count} sorted into {folders}": "{count}件を{folders}に仕分けました",
   "{files}, {size}": "{files}、{size}",
@@ -32,8 +31,8 @@
   "{n} file still in the trash, take it out of it by hand|{n} files still in the trash, take them out of it by hand": {
     "other": "{n}個のファイルがゴミ箱に残っています（手動で取り出してください）"
   },
-  "{n} file was moved or deleted since, so it is left out.|{n} files were moved or deleted since, so they are left out.": {
-    "other": "その後{n}件のファイルが移動または削除されたため、対象から外しました。"
+  "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
+    "other": "{n}件のファイルはその後移動または削除されたため、除外しました：{names}。"
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
     "other": "隠しファイルとシステムファイル{n}個はそのままにします。"
@@ -49,6 +48,9 @@
   "{n} left": "残り{n}",
   "{n} left where it was|{n} left where they were": {
     "other": "{n}件はそのまま"
+  },
+  "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
+    "other": "新しいファイル{n}件が加わり、仕分け待ちになりました。"
   },
   "{n} page|{n} pages": {
     "other": "{n}ページ"
@@ -86,7 +88,9 @@
   "{name} is not waiting to be sorted.": "{name}は仕分け待ちではありません。",
   "{name} is one of your folders now.": "{name}を仕分け先のフォルダに追加しました。",
   "{name} was not set aside.": "{name}はスキップされていません。",
+  "{name}: {sorted} sorted, {left} left, {n} new since last time.": "{name}：{sorted}件を仕分け済み、残り{left}、前回から{n}件追加。",
   "{name}: {sorted} sorted, {left} left.": "{name}：{sorted}件を仕分け済み、残り{left}件。",
+  "{names} and {n} more": "{names}、ほか{n}件",
   "{path} is a file, not a folder.": "{path}はフォルダではなくファイルです。",
   "{path} is not a folder.": "{path}はフォルダではありません。",
   "{total}: {parts}": "{total}：{parts}",

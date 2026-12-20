@@ -544,6 +544,9 @@ async function checkTheWindow(win) {
     // A file moved away outside the app while it is closed.
     const victim = fs.readdirSync(pile).find((f) => f !== movedName && f !== 'clip.mp4' && f !== 'song.mp3');
     fs.renameSync(path.join(pile, victim), path.join(base, victim));
+    // And two files added to the pile while it is closed.
+    fs.writeFileSync(path.join(pile, 'added-one.txt'), 'new one');
+    fs.writeFileSync(path.join(pile, 'added-two.txt'), 'new two');
     // Quit and open again: the session in main goes, the saved place stays.
     await js(`window.justsort.sortForget()`);
     await js(`window.justsort.reloadWindow()`);
@@ -551,7 +554,7 @@ async function checkTheWindow(win) {
     need(await until(`document.getElementById('app').dataset.screen === 'start' && !!document.getElementById('carry') && !document.getElementById('carry').hidden && !!document.getElementById('carry-on')`), 'opening the app again did not offer to carry on');
     const offer = await js(`({ line: ${q('#carry .carry-line')}.textContent, text: ${q('#carry')}.textContent, on: ${q('#carry-on')}.textContent, fresh: ${q('#carry-fresh')}.textContent, zone: ${q('#start .k-zone')} && ${q('#start .k-zone')}.getClientRects().length > 0 })`);
     need(offer.on === 'Carry on where you left off' && offer.fresh === 'Start fresh', 'the offer buttons are wrong: ' + JSON.stringify(offer));
-    need(/Holiday pile: 1 sorted, \d+ left\./.test(offer.line) && /1 file was moved or deleted since, so it is left out\./.test(offer.text), 'the offer should say how many are sorted and left, and how many dropped out: ' + JSON.stringify(offer));
+    need(/Holiday pile: 1 sorted, \d+ left, 2 new since last time\./.test(offer.line) && offer.text.includes('1 file was moved or deleted since, so it is left out: ' + victim + '.'), 'the offer should say how many are sorted and left, and how many dropped out: ' + JSON.stringify(offer));
     need(offer.zone, 'the drop zone should still be on the start screen');
     await fit('carry');
     await snap('15-carry-on');
@@ -560,6 +563,8 @@ async function checkTheWindow(win) {
     const resumed = await js(`({ left: ${q('#left-n')}.textContent, folders: [...document.querySelectorAll('.fold[data-folder] b')].map((b) => b.textContent), names: [...document.querySelectorAll('#stage .tile')].map((t) => t.title) })`);
     need(resumed.folders.includes('Pets') && !resumed.names.includes(movedName) && !resumed.names.includes(victim), 'carrying on did not keep the folder, or listed a file that is sorted or gone: ' + JSON.stringify(resumed));
     need(exists(petsDir, movedName) && !exists(pile, victim), 'carrying on moved files by itself');
+    need(await js(`document.getElementById('toast').hidden === false && /2 new files joined the pile/.test(document.getElementById('toast-text').textContent)`), 'carrying on should say that new files joined the pile');
+    await snap('15b-carry-on-landed');
     // Undo still works for the move made before the restart.
     await key('z');
     need(await until(`${q('#undo-last')}.disabled`) && exists(pile, movedName) && !exists(petsDir, movedName), 'undo did not take back a move made before the restart');

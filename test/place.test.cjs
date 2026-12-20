@@ -256,3 +256,65 @@ test('with the dates step on at the start, carrying on counts what the dates set
   assert.equal(all.restored, 1);
   assert.ok(fs.existsSync(path.join(dir, 'camera.jpg')));
 });
+
+test('files added to the pile since last time join it as waiting, and are counted before carrying on', async () => {
+  const { dir, dest, dataDir, mk } = setup(4);
+  const a = mk();
+  await a.start([dir], { dest });
+  const dog = a.makeFolder('Dog');
+  await a.move(dog.id, [path.join(dir, 'scan2.txt')]);
+  // New since: two in the pile, one inside a folder of the pile, one in a made folder, and a hidden system file.
+  fx.put(dir, 'newer1.txt', 'NEW-1', '2016-01-01T10:00:00');
+  fx.put(path.join(dir, 'sub'), 'newer2.txt', 'NEW-2', '2016-01-02T10:00:00');
+  fx.put(dir, '.DS_Store', 'junk');
+  fs.writeFileSync(path.join(dest, 'Dog', 'stray.txt'), 'put there by hand');
+  const snap = place.load(dataDir).snap;
+  const peek = await mk().newSince(snap);
+  assert.deepEqual(peek.map((f) => path.basename(f)).sort(), ['newer1.txt', 'newer2.txt'], 'what is new, and nothing the sort itself moved or made');
+  const b = mk();
+  const r = await b.carryOn(snap);
+  assert.equal(r.added, 2);
+  assert.equal(r.dropped, 0);
+  assert.equal(r.left, 5);
+  assert.equal(r.sorted, 1);
+  assert.equal(b.pass().waiting, 5);
+  assert.equal(b.pass().total, 6);
+  assert.deepEqual(b.files({ limit: 9 }).items.map((i) => i.name).sort(), ['newer1.txt', 'newer2.txt', 'scan1.txt', 'scan3.txt', 'scan4.txt']);
+  // They can be sorted like the rest, and the saved place now holds them.
+  await b.move(dog.id, [path.join(dir, 'newer1.txt')]);
+  assert.ok(fs.existsSync(path.join(dest, 'Dog', 'newer1.txt')));
+  const c = mk();
+  const again = await c.carryOn(place.load(dataDir).snap);
+  assert.equal(again.added, 0, 'a file already in the place is not new again');
+  assert.equal(c.pass().waiting, 4);
+});
+
+test('a carry on with nothing new, and a pile that cannot be read, adds nothing and does not fail', async () => {
+  const { dir, dest, dataDir, mk } = setup(3);
+  const a = mk();
+  await a.start([dir], { dest });
+  const snap = place.load(dataDir).snap;
+  assert.deepEqual(await mk().newSince(snap), []);
+  const r = await mk().carryOn(snap);
+  assert.equal(r.added, 0);
+  assert.equal(r.left, 3);
+  fs.rmSync(dir, { recursive: true, force: true });
+  const gone = mk();
+  assert.deepEqual(await gone.newSince(snap), []);
+  const g = await gone.carryOn(snap);
+  assert.equal(g.added, 0);
+  assert.equal(g.dropped, 3);
+});
+
+test('the files that dropped out are named in plain words (a few, then how many more)', async () => {
+  const { dir, dest, dataDir, mk } = setup(8);
+  const a = mk();
+  await a.start([dir], { dest });
+  for (let i = 1; i <= 7; i++) fs.unlinkSync(path.join(dir, `scan${i}.txt`));
+  const peek = place.clean(place.load(dataDir).snap, { dataDir });
+  assert.equal(peek.dropped, 7);
+  assert.deepEqual(peek.droppedNames, ['scan1.txt', 'scan2.txt', 'scan3.txt', 'scan4.txt', 'scan5.txt']);
+  const r = await mk().carryOn(place.load(dataDir).snap);
+  assert.equal(r.dropped, 7);
+  assert.deepEqual(r.droppedNames, peek.droppedNames);
+});
