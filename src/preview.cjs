@@ -52,7 +52,7 @@ const dates = require('./dates.cjs');
 
 const SHOWN_AS_IS = new Set(['gif', 'svg']); // animated or vector: the file itself is the best picture
 const BROWSER_IMAGES = new Set(['jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif']);
-const ZIPPED_TEXT = { docx: 'word/document.xml', odt: 'content.xml' };
+const ZIPPED_TEXT = { docx: 'word/document.xml', odt: 'content.xml', xlsx: 'xl/sharedStrings.xml', pptx: 'ppt/slides/slide1.xml', odp: 'content.xml', ods: 'content.xml' };
 const PEAKS = 120;
 const PEAK_RATE = 4000; // samples a second the waveform is read at
 
@@ -234,7 +234,7 @@ module.exports = function install(engine) {
 
   function xmlToText(xml) {
     return xml
-      .replace(/<\/(w:p|text:p|text:h)>/g, '\n')
+      .replace(/<\/(w:p|text:p|text:h|a:p|si)>/g, '\n')
       .replace(/<w:tab\/>/g, '\t')
       .replace(/<[^>]+>/g, '')
       .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
@@ -304,6 +304,61 @@ function run(argv) {
     return r.status === 0 && nonEmpty(`${stem}.png`);
   }
 
+  /* The words of a PDF, read without drawing it: only for a computer that has no way to draw its page. */
+
+  function pdfString(raw) {
+    return raw.replace(/\\([nrtbf]|[0-7]{1,3}|\r?\n|.)/g, (_m, c) => {
+      if (c === 'n' || c === 'r') return '\n';
+      if (c === 't') return ' ';
+      if (c === 'b' || c === 'f' || /^\r?\n$/.test(c)) return '';
+      if (/^[0-7]+$/.test(c)) return String.fromCharCode(parseInt(c, 8) & 255);
+      return c;
+    });
+  }
+
+  /** The first lines of text a PDF shows, or null when its text is drawn in a way that cannot be read here (scanned pages, embedded fonts with their own codes). Reads at most 8 MB, never runs anything. */
+  function pdfText(file) {
+    let buf;
+    try {
+      const st = fs.statSync(file);
+      const fd = fs.openSync(file, 'r');
+      try { buf = Buffer.alloc(Math.min(st.size, 8 * 1024 * 1024)); fs.readSync(fd, buf, 0, buf.length, 0); } finally { fs.closeSync(fd); }
+    } catch { return null; }
+    const text = buf.toString('latin1');
+    const lines = [];
+    let line = '';
+    const flush = () => { const t = line.replace(/[ \t]+/g, ' ').trim(); if (t) lines.push(t); line = ''; };
+    const show = (stream) => {
+      const ops = /\[((?:\\.|[^\]\\])*)\]\s*T[J]|\(((?:\\.|[^\\)])*)\)\s*(?:T[j]|'|")|(T\*|ET|-?[\d.]+\s+-?[\d.]+\s+T[dD])/g;
+      let m;
+      while ((m = ops.exec(stream)) && lines.length < 40) {
+        if (m[1] !== undefined) {
+          for (const part of m[1].matchAll(/\(((?:\\.|[^\\)])*)\)|(-?[\d.]+)/g)) {
+            if (part[1] !== undefined) line += pdfString(part[1]);
+            else if (Number(part[2]) < -200) line += ' ';
+          }
+        } else if (m[2] !== undefined) line += pdfString(m[2]);
+        else if (!/Td|TD/.test(m[3]) || Number(m[3].trim().split(/\s+/)[1]) !== 0) flush();
+      }
+      flush();
+    };
+    for (const m of text.matchAll(/<<((?:(?!>>\s*stream)[\s\S]){0,600}?)>>\s*stream\r?\n/g)) {
+      if (lines.length >= 40) break;
+      const dict = m[1];
+      if (/\/Subtype\s*\/(Image|Form|Type1C|CIDFontType0C|OpenType)|\/Type\s*\/(XRef|ObjStm|Metadata|FontFile)|\/Length1/.test(dict)) continue;
+      const from = m.index + m[0].length;
+      const to = text.indexOf('endstream', from);
+      if (to < 0) continue;
+      let data = buf.subarray(from, to);
+      if (/\/FlateDecode/.test(dict)) { try { data = zlib.inflateSync(data, { maxOutputLength: 2 * 1024 * 1024 }); } catch { continue; } } else if (/\/Filter/.test(dict)) continue;
+      show(data.toString('latin1'));
+    }
+    // eslint-disable-next-line no-control-regex
+    const clean = lines.map((l) => l.replace(/[\u0000-\u001f\u007f-\u009f]/g, '')).filter((l) => /[\p{L}\p{N}]/u.test(l));
+    const out = clean.slice(0, 40).join('\n').trim();
+    return out.length >= 3 ? out : null;
+  }
+
   async function previewPdf(file, st, base, ctx) {
     let pages = null;
     let wanted = Math.max(1, Math.floor(Number(ctx.page)) || 1);
@@ -335,6 +390,8 @@ function run(argv) {
     base.page = shown;
     base.canPage = !!(pages && pages > 1 && (shown === wanted));
     if (url) { base.how = 'pdf'; base.url = ctx.toUrl(url); return; }
+    const words = pdfText(file);
+    if (words) { base.how = 'text'; base.text = words; base.canPage = false; base.note = null; return; }
     base.how = 'card';
     base.note = say().t('This computer has no way to draw a PDF here, so only its name and size are shown.');
   }

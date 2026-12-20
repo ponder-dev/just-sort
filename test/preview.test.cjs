@@ -172,18 +172,50 @@ test('a PDF: the first page as a picture, the number of pages, and any page aske
   }
 });
 
-test('a PDF where nothing can draw it: a clear card that still counts the pages', async () => {
+test('a PDF where nothing can draw it: its first words as text, and the page count', async () => {
   const two = fx.put(root, 'two-again.pdf', pdf(2));
   const p = await engine.preview(two, opts({ platform: 'linux', cacheDir: path.join(root, 'cache3') }));
   const hasPdftoppm = spawnSync('pdftoppm', ['-v']).status === 0 || spawnSync('pdftoppm', ['-v']).status === 99;
   if (!hasPdftoppm) {
-    assert.equal(p.how, 'card');
+    assert.equal(p.how, 'text');
     assert.equal(p.kind, 'document');
-    assert.ok(p.note);
+    assert.match(p.text, /Page 1/);
     assert.equal(p.url, null);
+    assert.equal(p.canPage, false);
   }
   assert.equal(p.pages, 2, 'counted from the file itself');
   assert.equal(p.name, 'two-again.pdf');
+});
+
+test('a PDF with compressed text is read too, and one with nothing readable is a card', async () => {
+  const [big, small] = ['T' + 'J', 'T' + 'j'];
+  const text = `BT /F1 12 Tf 20 100 Td [(Quarterly ) -20 (report)] ${big} 0 -14 Td (Total: \\(draft\\)) ${small} ET`;
+  const body = zlib.deflateSync(Buffer.from(text));
+  const raw = Buffer.concat([Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length ' + body.length + ' /Filter /FlateDecode >>\nstream\n', 'latin1'), body, Buffer.from('\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n', 'latin1')]);
+  const f = fx.put(root, 'packed.pdf', raw);
+  const p = await engine.preview(f, opts({ platform: 'linux', cacheDir: path.join(root, 'cache3b') }));
+  const hasPdftoppm = spawnSync('pdftoppm', ['-v']).status === 0 || spawnSync('pdftoppm', ['-v']).status === 99;
+  if (!hasPdftoppm) {
+    assert.equal(p.how, 'text');
+    assert.match(p.text, /Quarterly report\nTotal: \(draft\)/);
+  }
+  const empty = fx.put(root, 'blank.pdf', '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n');
+  const e = await engine.preview(empty, opts({ platform: 'linux', cacheDir: path.join(root, 'cache3c') }));
+  if (!hasPdftoppm) { assert.equal(e.how, 'card'); assert.ok(e.note); }
+});
+
+test('a spreadsheet and a slide deck show their first words; a table of values keeps its rows', async () => {
+  const sheet = zip([['xl/sharedStrings.xml', '<?xml version="1.0"?><sst><si><t>Name</t></si><si><t>Amount</t></si><si><t>Rent</t></si></sst>', true]]);
+  const x = await engine.preview(fx.put(root, 'budget.xlsx', sheet), opts({ platform: 'linux', cacheDir: path.join(root, 'cache9') }));
+  assert.equal(x.how, 'text');
+  assert.match(x.text, /^Name\nAmount\nRent/);
+  const deck = zip([['ppt/slides/slide1.xml', '<?xml version="1.0"?><p:sld><a:p><a:r><a:t>Summer plans</a:t></a:r></a:p><a:p><a:r><a:t>Ferry at nine</a:t></a:r></a:p></p:sld>', true]]);
+  const d = await engine.preview(fx.put(root, 'talk.pptx', deck), opts({ platform: 'linux', cacheDir: path.join(root, 'cache10') }));
+  assert.equal(d.how, 'text');
+  assert.match(d.text, /^Summer plans\nFerry at nine/);
+  const csv = await engine.preview(fx.put(root, 'rows.csv', 'name,amount\n"Smith, J",12\nLee,7\n'), opts());
+  assert.equal(csv.how, 'text');
+  assert.match(csv.text, /^name,amount\n"Smith, J",12/);
 });
 
 test('a text file: its first lines; a long one is cut', async () => {
