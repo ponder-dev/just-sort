@@ -921,7 +921,9 @@ function undoWords(r) {
   if (r.trashLeft) bits.push(tn(r.trashLeft, '{n} file still in the trash, take it out of it by hand', '{n} files still in the trash, take them out of it by hand'));
   if (r.conflicts) bits.push(tn(r.conflicts, '{n} could not go back: something else is in its place', '{n} could not go back: something else is in their place'));
   if (r.missing) bits.push(tn(r.missing, '{n} was not there any more', '{n} were not there any more'));
-  if (r.errors && r.errors.length) bits.push(t('{n} could not be put back.', { n: num(r.errors.length) }));
+  // The engine lists a conflict or a file left in the trash among its errors too; each problem is said once.
+  const other = (r.errors || []).filter((e) => e.code !== 'conflict' && e.code !== 'in-trash').length;
+  if (other) bits.push(t('{n} could not be put back.', { n: num(other) }));
   return { text: bits.join('. '), bad: bits.length > 1 };
 }
 

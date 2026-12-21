@@ -23,7 +23,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node test/plan.test.cjs && node test/engine.test.cjs && node test/hand.test.cjs && node test/place.test.cjs && node test/preview.test.cjs && node test/guards.test.cjs && node test/edges.test.cjs && node test/safety.test.cjs && node test/cli.test.cjs && node test/contract.test.cjs",
+    "test": "node test/plan.test.cjs && node test/engine.test.cjs && node test/hand.test.cjs && node test/place.test.cjs && node test/preview.test.cjs && node test/guards.test.cjs && node test/edges.test.cjs && node test/safety.test.cjs && node test/cli.test.cjs && node test/renderer.test.cjs && node test/contract.test.cjs",
     "test:window": "node scripts/electron.cjs test/window.test.cjs",
     "licences": "node scripts/make-licenses.mjs",
     "icon": "npm run icon:svg && npm run icon:raster && npm run icon:icns",
