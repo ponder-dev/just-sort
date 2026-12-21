@@ -262,6 +262,30 @@ test('undo last leaves alone a file that was changed since, and names it', async
   assert.ok(fs.existsSync(path.join(dir, 'scan2.txt')));
 });
 
+test('a partly undone move stays on the list so it can be tried again, and says so', async () => {
+  const { session, dir } = await started();
+  const f = session.makeFolder('Retry');
+  await session.move(f.id, [path.join(dir, 'scan1.txt'), path.join(dir, 'scan2.txt')]);
+  const edited = path.join(f.path, 'scan1.txt');
+  const was = fs.statSync(edited);
+  const text = fs.readFileSync(edited);
+  fs.writeFileSync(edited, 'a different, longer text');
+  const u = await session.undoLast();
+  assert.equal(u.restored, 1);
+  assert.equal(u.conflicts, 1);
+  assert.equal(u.kept, 1, 'the batch that did not all go back is kept');
+  assert.equal(u.canUndoLast, true);
+  // the person puts the file right; undo again takes the rest back
+  fs.writeFileSync(edited, text);
+  fs.utimesSync(edited, was.atime, was.mtime);
+  const again = await session.undoLast();
+  assert.equal(again.restored, 1);
+  assert.equal(again.conflicts, 0);
+  assert.equal(again.kept, 0);
+  assert.equal(again.canUndoLast, false);
+  assert.ok(fs.existsSync(path.join(dir, 'scan1.txt')));
+});
+
 test('undo all puts back every hand move and the automatic pass, and the pile is as it was', async () => {
   const { session, dir, dest } = await started();
   const before = names(dir);

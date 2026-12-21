@@ -33,3 +33,10 @@ test('an undo with one blocked file says one problem, not two', () => {
   const other = { restored: 1, errors: [{ code: 'conflict' }, { code: 'permission' }, { code: 'io' }], conflicts: 1 };
   assert.match(undoWords(other).text, /1 could not go back.*2 could not be put back\.$/);
 });
+
+test('a batch kept after a partial undo is said, with one full stop between the sentences', () => {
+  const undoWords = lift('undoWords');
+  const said = undoWords({ restored: 1, conflicts: 1, kept: 1, errors: [{ code: 'conflict' }, { code: 'io' }] }).text;
+  assert.doesNotMatch(said, /\.\./);
+  assert.match(said, /stays on the list/);
+});

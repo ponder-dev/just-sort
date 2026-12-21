@@ -813,6 +813,7 @@ module.exports = function install(engine) {
 
     function addUp(into, r) {
       for (const k of ['restored', 'missing', 'conflicts', 'trashLeft', 'foldersRemoved']) into[k] += r[k];
+      into.kept = (into.kept || 0) + (r.kept || 0);
       into.errors.push(...r.errors);
     }
 
@@ -825,8 +826,10 @@ module.exports = function install(engine) {
 
     async function undoBatch(p, batch, opts) {
       const r = await engine.undo(batch.log, { dataDir, ctl: opts.ctl, onProgress: opts.onProgress });
-      p.batches = p.batches.filter((b) => b !== batch);
-      return { r, back: backToWaiting(p, batch) };
+      // A batch that did not all go back stays on the list, so it can be tried again once the clash is cleared.
+      const kept = !!(r.conflicts || r.trashLeft || r.errors.length);
+      if (!kept) p.batches = p.batches.filter((b) => b !== batch);
+      return { r: { ...r, kept: kept ? 1 : 0 }, back: backToWaiting(p, batch) };
     }
 
     /** Puts back the files of the last move in the current pass. Other passes are not touched. */

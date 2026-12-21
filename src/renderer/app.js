@@ -924,7 +924,8 @@ function undoWords(r) {
   // The engine lists a conflict or a file left in the trash among its errors too; each problem is said once.
   const other = (r.errors || []).filter((e) => e.code !== 'conflict' && e.code !== 'in-trash').length;
   if (other) bits.push(t('{n} could not be put back.', { n: num(other) }));
-  return { text: bits.join('. '), bad: bits.length > 1 };
+  if (r.kept) bits.push(t('What did not go back stays on the list: clear what is in the way, then undo again.'));
+  return { text: bits.map((b, i) => (i < bits.length - 1 ? b.replace(/\.$/, '') : b)).join('. '), bad: bits.length > 1 };
 }
 
 async function undoLast() {
