@@ -489,7 +489,7 @@ function run(argv) {
         let url = null;
         if (SHOWN_AS_IS.has(ext)) url = file;
         else {
-          const makers = platform === 'darwin' ? [bySips, byFfmpeg, byNative, byCamera] : [byFfmpeg, byNative, byCamera];
+          const makers = platform === 'darwin' ? [bySips, byFfmpeg, byCamera] : [byFfmpeg, byNative, byCamera];
           url = await picture(file, st, 'img', size, ctx, makers);
           if (!url && BROWSER_IMAGES.has(ext)) url = file;
           if (!url && platform === 'darwin') url = await picture(file, st, 'imgq', size, ctx, [byQuickLook]);

@@ -352,3 +352,15 @@ test('look-alike analysis and video dates also read local files only', { skip: p
     assert.ok(w >= 0 && w < i && c.args[w + 1] === 'file', c.args.join(' '));
   }
 });
+
+test('a picture that cannot be read is not shown as the system\'s file icon on a Mac', async () => {
+  // On a Mac the system's thumbnail of a file it cannot read is a generic file icon, which would
+  // look like a picture. A Mac reads every real picture through sips, so it is not asked there.
+  const broken = fx.put(root, 'broken-mac.png', 'this is not a picture');
+  const icon = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  let asked = false;
+  const r = await engine.preview(broken, opts({ platform: 'darwin', cacheDir: path.join(root, 'cache-mac-broken'), nativeThumbnail: async () => { asked = true; return icon; } }));
+  assert.equal(asked, false, 'the system thumbnail was asked for a picture on a Mac');
+  // The window is given the file itself, and says it cannot be shown when it does not load.
+  assert.equal(r.url, `test://${broken}`, 'a picture that cannot be read was given another picture: ' + JSON.stringify(r));
+});
