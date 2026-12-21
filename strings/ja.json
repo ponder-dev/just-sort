@@ -3,7 +3,7 @@
     "language": "Japanese",
     "machine": true,
     "date": "2026-12-20",
-    "run": 121,
+    "run": 123,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -170,6 +170,7 @@
   "No picture of this video could be made, but it can still be played.": "この動画の画像を作成できませんでしたが、再生はできます。",
   "no picture, but it reads as text": "画像はありませんが、テキストとして読めます",
   "no preview for this kind": "この種類はプレビューできません",
+  "Nothing is picked yet: Space picks the file the keyboard is on, then Enter on a folder sends it": "まだ何も選択されていません：Spaceでフォーカス中のファイルを選び、フォルダでEnterを押すとそこへ送ります",
   "nothing moved": "移動なし",
   "nothing moves": "何も移動しません",
   "Nothing was skipped.": "スキップしたものはありません。",

@@ -3,7 +3,7 @@
     "language": "German",
     "machine": true,
     "date": "2026-12-20",
-    "run": 121,
+    "run": 123,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -192,6 +192,7 @@
   "No picture of this video could be made, but it can still be played.": "Von diesem Video konnte kein Bild erstellt werden, es lässt sich aber trotzdem abspielen.",
   "no picture, but it reads as text": "kein Bild, aber als Text lesbar",
   "no preview for this kind": "keine Vorschau für diesen Dateityp",
+  "Nothing is picked yet: Space picks the file the keyboard is on, then Enter on a folder sends it": "Noch nichts ausgewählt: Mit der Leertaste wählen Sie die Datei mit dem Tastaturfokus aus, mit Enter auf einem Ordner verschieben Sie sie dorthin",
   "nothing moved": "nichts verschoben",
   "nothing moves": "nichts wird verschoben",
   "Nothing was skipped.": "Es wurde nichts übersprungen.",

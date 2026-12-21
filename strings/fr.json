@@ -3,7 +3,7 @@
     "language": "French",
     "machine": true,
     "date": "2026-12-20",
-    "run": 121,
+    "run": 123,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -214,6 +214,7 @@
   "No picture of this video could be made, but it can still be played.": "Impossible de créer une image de cette vidéo, mais elle peut quand même être lue.",
   "no picture, but it reads as text": "pas d'image, mais lisible comme du texte",
   "no preview for this kind": "pas d'aperçu pour ce type",
+  "Nothing is picked yet: Space picks the file the keyboard is on, then Enter on a folder sends it": "Rien n'est encore choisi : Espace choisit le fichier sélectionné au clavier, puis Entrée sur un dossier l'y envoie",
   "nothing moved": "rien de déplacé",
   "nothing moves": "rien ne bouge",
   "Nothing was skipped.": "Rien n'a été passé.",
