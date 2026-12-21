@@ -10,7 +10,7 @@
   "{files}, {size}": {
     "where": [
       "src/renderer/app.js:550",
-      "src/renderer/app.js:1746"
+      "src/renderer/app.js:1748"
     ],
     "context": [
       "facts: t('{files}, {size}', { files: tn(r.files, '{n} file', '{n} files'), size: size(r.bytes) }),",
@@ -155,7 +155,7 @@
     "where": [
       "src/renderer/app.js:549",
       "src/renderer/app.js:1624",
-      "src/renderer/app.js:1745"
+      "src/renderer/app.js:1747"
     ],
     "context": [
       "name: r.names.length === 1 ? r.names[0] : tn(r.names.length, '{n} item', '{n} items'),",
