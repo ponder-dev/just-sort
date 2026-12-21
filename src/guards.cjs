@@ -68,4 +68,32 @@ function startJob(running, make, message) {
   return make();
 }
 
-module.exports = { realOrNearest, RUNNABLE, isRunnable, notWhileRunning, startJob };
+/**
+ * How the media scheme answers a read of `size` bytes with this Range header (or none).
+ * { status: 200 | 206 | 416, start, end, length, contentRange }. An empty file has no byte to read: it is answered
+ * 200 with a length of 0 and `empty: true` (no stream is made, since a stream cannot end before it starts).
+ */
+function mediaRange(size, header) {
+  if (size === 0) {
+    const asked = /^bytes=(\d*)-(\d*)$/.exec(String(header || '').trim());
+    if (asked && (asked[1] || asked[2])) return { status: 416, contentRange: 'bytes */0' };
+    return { status: 200, start: 0, end: -1, length: 0, empty: true };
+  }
+  let start = 0;
+  let end = size - 1;
+  let status = 200;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(header || '').trim());
+  if (range && (range[1] || range[2])) {
+    if (range[1]) {
+      start = Number(range[1]);
+      if (range[2]) end = Math.min(end, Number(range[2]));
+    } else {
+      start = Math.max(0, size - Number(range[2]));
+    }
+    if (start > end || start >= size) return { status: 416, contentRange: `bytes */${size}` };
+    status = 206;
+  }
+  return { status, start, end, length: end - start + 1, contentRange: status === 206 ? `bytes ${start}-${end}/${size}` : null };
+}
+
+module.exports = { realOrNearest, RUNNABLE, isRunnable, notWhileRunning, startJob, mediaRange };

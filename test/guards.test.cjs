@@ -110,3 +110,16 @@ test('a second long job is refused while one runs, so Stop still reaches the fir
   const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.cjs'), 'utf8');
   assert.doesNotMatch(main, /running = engine\.control\(\)/, 'every job starts through beginJob');
 });
+
+test('the media scheme answers an empty file, a range, and a range it cannot give', () => {
+  // The old answer for an empty file asked for bytes 0 to -1, which a read stream refuses.
+  assert.throws(() => fs.createReadStream(__filename, { start: 0, end: -1 }), { code: 'ERR_OUT_OF_RANGE' });
+  assert.deepEqual(guards.mediaRange(0, null), { status: 200, start: 0, end: -1, length: 0, empty: true });
+  assert.equal(guards.mediaRange(0, 'bytes=0-').status, 416, 'no range of an empty file can be given');
+  assert.deepEqual(guards.mediaRange(10, null), { status: 200, start: 0, end: 9, length: 10, contentRange: null });
+  assert.deepEqual(guards.mediaRange(10, 'bytes=2-4'), { status: 206, start: 2, end: 4, length: 3, contentRange: 'bytes 2-4/10' });
+  assert.deepEqual(guards.mediaRange(10, 'bytes=-3'), { status: 206, start: 7, end: 9, length: 3, contentRange: 'bytes 7-9/10' });
+  assert.equal(guards.mediaRange(10, 'bytes=10-').status, 416);
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.cjs'), 'utf8');
+  assert.match(main, /guards\.mediaRange\(/);
+});

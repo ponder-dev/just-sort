@@ -216,36 +216,21 @@ function serveMedia() {
     // Chromium asks for ranges as soon as anyone drags a playhead, and a
     // handler that answers 200 with the whole file every time makes scrubbing
     // a long file feel broken.
-    let start = 0;
-    let end = stat.size - 1;
-    let status = 200;
-    const range = /^bytes=(\d*)-(\d*)$/.exec(String(request.headers.get('range') || '').trim());
-    if (range && (range[1] || range[2])) {
-      if (range[1]) {
-        start = Number(range[1]);
-        if (range[2]) end = Math.min(end, Number(range[2]));
-      } else {
-        start = Math.max(0, stat.size - Number(range[2]));
-      }
-      if (start > end || start >= stat.size) {
-        return new Response('Range not satisfiable', {
-          status: 416,
-          headers: { 'Content-Range': `bytes */${stat.size}` },
-        });
-      }
-      status = 206;
+    const got = guards.mediaRange(stat.size, request.headers.get('range'));
+    if (got.status === 416) {
+      return new Response('Range not satisfiable', { status: 416, headers: { 'Content-Range': got.contentRange } });
     }
-
     const headers = {
       'Content-Type': type,
-      'Content-Length': String(end - start + 1),
+      'Content-Length': String(got.length),
       'Accept-Ranges': 'bytes',
       // Local files only, so there is nowhere for this to be cached to.
       'Cache-Control': 'no-store',
     };
-    if (status === 206) headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
-
-    return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status, headers });
+    if (got.status === 206) headers['Content-Range'] = got.contentRange;
+    // An empty file has nothing to stream (a stream that ends before it starts throws).
+    if (got.empty) return new Response(null, { status: 200, headers });
+    return new Response(Readable.toWeb(fs.createReadStream(file, { start: got.start, end: got.end })), { status: got.status, headers });
   });
 }
 
