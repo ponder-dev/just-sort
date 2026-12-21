@@ -63,8 +63,12 @@ function isRunnable(file) {
   // A name may carry a Windows data stream (a.exe::$DATA, a.rdp:Zone.Identifier), which still opens the file.
   const whole = String(file);
   const cut = Math.max(whole.lastIndexOf('/'), whole.lastIndexOf('\\')) + 1;
-  const name = (whole.slice(0, cut) + whole.slice(cut).replace(/:.*$/, '')).replace(/[. ]+$/, '');
+  const trim = (n) => n.replace(/[. ]+$/, '');
+  // The whole name is always tested (a colon is an ordinary character on a Mac or Linux),
+  // and on Windows the name without a stream as well.
+  const name = trim(whole);
   if (RUNNABLE.test(name)) return true;
+  if (RUNNABLE.test(trim(whole.slice(0, cut) + whole.slice(cut).replace(/:.*$/, '')))) return true;
   // No extension at all, and the system could run it: a program or a script, on a computer that has such a bit.
   if (process.platform !== 'win32' && !path.extname(name)) {
     try {

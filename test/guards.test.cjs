@@ -147,3 +147,9 @@ test('a file with no extension that the system could run is not opened either', 
     assert.equal(guards.isRunnable(plain), false);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('a colon in a name hides nothing: the whole name is tested as well as the name without a Windows stream', () => {
+  for (const f of ['setup: v2.dmg', 'Invoice: 2024.app', 'notes: a.command', 'a.exe::$DATA', 'b.rdp:Zone.Identifier'])
+    assert.equal(guards.isRunnable(f), true, `${f} is never opened`);
+  assert.equal(guards.isRunnable('photo: day 1.jpg'), false, 'an ordinary photo with a colon still opens');
+});
