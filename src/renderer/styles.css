@@ -139,6 +139,7 @@
 .other { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); text-align: center; padding: var(--space-2); }
 .other svg { width: 40px; height: 40px; stroke-width: 1.5; }
 .other b { color: var(--text); font-size: var(--size-md); }
+.other .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--size-xs); }
 .grid.nine .other svg { width: 26px; height: 26px; }
 .grid.nine .other b { font-size: var(--size-xs); }
 
@@ -226,7 +227,6 @@
 .pager .pg-arrow.prev svg { transform: rotate(180deg); }
 .pager .pg-arrow:disabled { opacity: .35; cursor: default; }
 .pg-main { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.pager .pg-main { flex: 1; }
 
 .nopv { flex: 1; min-height: 0; display: flex; gap: var(--space-6); align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-6) var(--space-8); overflow: hidden; }
 .np-ico { width: 120px; height: 140px; flex: none; border-radius: var(--radius); background: var(--panel-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); color: var(--muted); }

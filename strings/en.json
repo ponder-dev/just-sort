@@ -1,7 +1,7 @@
 {
   "{count} sorted into {folders}": {
     "where": [
-      "src/renderer/app.js:1275"
+      "src/renderer/app.js:1297"
     ],
     "context": [
       "el('done-title').textContent = t('{count} sorted into {folders}', { count: num(moved), folders: tn(made, 'your {n} folder', 'your {n} folders') });"
@@ -9,8 +9,8 @@
   },
   "{files}, {size}": {
     "where": [
-      "src/renderer/app.js:511",
-      "src/renderer/app.js:1595"
+      "src/renderer/app.js:524",
+      "src/renderer/app.js:1617"
     ],
     "context": [
       "facts: t('{files}, {size}', { files: tn(r.files, '{n} file', '{n} files'), size: size(r.bytes) }),",
@@ -19,7 +19,7 @@
   },
   "{n} could not be put back.": {
     "where": [
-      "src/renderer/app.js:925"
+      "src/renderer/app.js:947"
     ],
     "context": [
       "if (r.errors && r.errors.length) bits.push(t('{n} could not be put back.', { n: num(r.errors.length) }));"
@@ -27,7 +27,7 @@
   },
   "{n} could not go back: something else is in its place|{n} could not go back: something else is in their place": {
     "where": [
-      "src/renderer/app.js:923"
+      "src/renderer/app.js:945"
     ],
     "context": [
       "if (r.conflicts) bits.push(tn(r.conflicts, '{n} could not go back: something else is in its place', '{n} could not go back: something else is in their place'));"
@@ -55,8 +55,8 @@
   },
   "{n} file could not be moved.|{n} files could not be moved.": {
     "where": [
-      "src/renderer/app.js:891",
-      "src/renderer/app.js:1303"
+      "src/renderer/app.js:906",
+      "src/renderer/app.js:1325"
     ],
     "context": [
       "if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + ((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });",
@@ -65,7 +65,7 @@
   },
   "{n} file sorted by date into year folders first.|{n} files sorted by date into year folders first.": {
     "where": [
-      "src/renderer/app.js:1301"
+      "src/renderer/app.js:1323"
     ],
     "context": [
       "if (sum.byDate && (sum.byDate.moved + sum.byDate.copies) && p.depth === 0) addNote(tn(sum.byDate.moved + sum.byDate.copies, '{n} file sorted by date into year folders first.', '{n} files sorted by date into year folders "
@@ -73,7 +73,7 @@
   },
   "{n} file sorted into dated folders inside your folders.|{n} files sorted into dated folders inside your folders.": {
     "where": [
-      "src/renderer/app.js:1251"
+      "src/renderer/app.js:1273"
     ],
     "context": [
       "if (r.moved) datesNote = tn(r.moved, '{n} file sorted into dated folders inside your folders.', '{n} files sorted into dated folders inside your folders.');"
@@ -81,7 +81,7 @@
   },
   "{n} file still in the trash, take it out of it by hand|{n} files still in the trash, take them out of it by hand": {
     "where": [
-      "src/renderer/app.js:922"
+      "src/renderer/app.js:944"
     ],
     "context": [
       "if (r.trashLeft) bits.push(tn(r.trashLeft, '{n} file still in the trash, take it out of it by hand', '{n} files still in the trash, take them out of it by hand'));"
@@ -89,7 +89,7 @@
   },
   "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
     "where": [
-      "src/renderer/app.js:1439"
+      "src/renderer/app.js:1461"
     ],
     "context": [
       "carryBox.append(h('p', 'hint', tn(r.dropped, '{n} file was moved or deleted since, so it is left out: {names}.', '{n} files were moved or deleted since, so they are left out: {names}.', { names: list })));"
@@ -97,7 +97,7 @@
   },
   "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
     "where": [
-      "src/renderer/app.js:542"
+      "src/renderer/app.js:555"
     ],
     "context": [
       "if (r.excluded) hint.append(document.createTextNode(tn(r.excluded, '{n} hidden or system file is left alone.', '{n} hidden and system files are left alone.')));"
@@ -105,7 +105,7 @@
   },
   "{n} into {folder}": {
     "where": [
-      "src/renderer/app.js:892"
+      "src/renderer/app.js:907"
     ],
     "context": [
       "else toast(t('{n} into {folder}', { n: num(n), folder: r.folder.name }), { action: { label: t('Take back (Z)'), run: () => undoLast() } });"
@@ -137,7 +137,7 @@
   },
   "{n} into your folders.": {
     "where": [
-      "src/renderer/app.js:1207"
+      "src/renderer/app.js:1229"
     ],
     "context": [
       "document.createTextNode(t('{n} into your folders.', { n: num(where) }) + ' '),"
@@ -145,9 +145,9 @@
   },
   "{n} item|{n} items": {
     "where": [
-      "src/renderer/app.js:510",
-      "src/renderer/app.js:1482",
-      "src/renderer/app.js:1594"
+      "src/renderer/app.js:523",
+      "src/renderer/app.js:1504",
+      "src/renderer/app.js:1616"
     ],
     "context": [
       "name: r.names.length === 1 ? r.names[0] : tn(r.names.length, '{n} item', '{n} items'),",
@@ -157,7 +157,7 @@
   },
   "{n} left": {
     "where": [
-      "src/renderer/app.js:635"
+      "src/renderer/app.js:649"
     ],
     "context": [
       "el('left-n').textContent = t('{n} left', { n: num(p.waiting) });"
@@ -177,7 +177,7 @@
   },
   "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
     "where": [
-      "src/renderer/app.js:1489"
+      "src/renderer/app.js:1511"
     ],
     "context": [
       "if (r.added) toast(tn(r.added, '{n} new file joined the pile, waiting to be sorted.', '{n} new files joined the pile, waiting to be sorted.'));"
@@ -185,8 +185,8 @@
   },
   "{n} page|{n} pages": {
     "where": [
-      "src/renderer/app.js:324",
-      "src/renderer/app.js:970"
+      "src/renderer/app.js:337",
+      "src/renderer/app.js:992"
     ],
     "context": [
       "const pages = it.pages > 1 ? tn(it.pages, '{n} page', '{n} pages') : '';",
@@ -195,7 +195,7 @@
   },
   "{n} picked: 1 to 9 sends it|{n} picked: 1 to 9 sends them": {
     "where": [
-      "src/renderer/app.js:736"
+      "src/renderer/app.js:750"
     ],
     "context": [
       "bits.push(n ? tn(n, '{n} picked: 1 to 9 sends it', '{n} picked: 1 to 9 sends them') : t('1 to 9 sends the first'));"
@@ -203,7 +203,7 @@
   },
   "{n} put back|{n} put back": {
     "where": [
-      "src/renderer/app.js:921"
+      "src/renderer/app.js:943"
     ],
     "context": [
       "const bits = [tn(r.restored || 0, '{n} put back', '{n} put back')];"
@@ -219,7 +219,7 @@
   },
   "{n} skipped, left where it was|{n} skipped, left where they were": {
     "where": [
-      "src/renderer/app.js:1277"
+      "src/renderer/app.js:1299"
     ],
     "context": [
       "if (p.skipped) lineBits.push(tn(p.skipped, '{n} skipped, left where it was', '{n} skipped, left where they were'));"
@@ -227,7 +227,7 @@
   },
   "{n} skipped: it stays where it is|{n} skipped: they stay where they are": {
     "where": [
-      "src/renderer/app.js:912"
+      "src/renderer/app.js:934"
     ],
     "context": [
       "toast(tn(paths.length, '{n} skipped: it stays where it is', '{n} skipped: they stay where they are'), {"
@@ -235,7 +235,7 @@
   },
   "{n} skipped|{n} skipped": {
     "where": [
-      "src/renderer/app.js:1208"
+      "src/renderer/app.js:1230"
     ],
     "context": [
       "h('b', '', tn(p.skipped, '{n} skipped', '{n} skipped')),"
@@ -261,7 +261,7 @@
   },
   "{n} waiting": {
     "where": [
-      "src/renderer/app.js:762"
+      "src/renderer/app.js:776"
     ],
     "context": [
       "sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));"
@@ -269,7 +269,7 @@
   },
   "{n} was not there any more|{n} were not there any more": {
     "where": [
-      "src/renderer/app.js:924"
+      "src/renderer/app.js:946"
     ],
     "context": [
       "if (r.missing) bits.push(tn(r.missing, '{n} was not there any more', '{n} were not there any more'));"
@@ -355,7 +355,7 @@
   },
   "{name} is one of your folders now.": {
     "where": [
-      "src/renderer/app.js:870"
+      "src/renderer/app.js:884"
     ],
     "context": [
       "toast(t('{name} is one of your folders now.', { name: added.name }));"
@@ -371,7 +371,7 @@
   },
   "{name}: {sorted} sorted, {left} left, {n} new since last time.": {
     "where": [
-      "src/renderer/app.js:1434"
+      "src/renderer/app.js:1456"
     ],
     "context": [
       "? t('{name}: {sorted} sorted, {left} left, {n} new since last time.', { name: names, sorted: num(r.sorted), left: num(r.left), n: num(r.added) })"
@@ -379,7 +379,7 @@
   },
   "{name}: {sorted} sorted, {left} left.": {
     "where": [
-      "src/renderer/app.js:1435"
+      "src/renderer/app.js:1457"
     ],
     "context": [
       ": t('{name}: {sorted} sorted, {left} left.', { name: names, sorted: num(r.sorted), left: num(r.left) })));"
@@ -387,7 +387,7 @@
   },
   "{names} and {n} more": {
     "where": [
-      "src/renderer/app.js:1438"
+      "src/renderer/app.js:1460"
     ],
     "context": [
       "const list = r.dropped > (r.droppedNames || []).length ? t('{names} and {n} more', { names: shown, n: num(r.dropped - r.droppedNames.length) }) : shown;"
@@ -425,7 +425,7 @@
   },
   "{what}: {done} of {total}": {
     "where": [
-      "src/renderer/app.js:476"
+      "src/renderer/app.js:489"
     ],
     "context": [
       "el('toast-text').textContent = t('{what}: {done} of {total}', { what, done: num(p.done || 0), total: num(p.total) });"
@@ -433,7 +433,7 @@
   },
   "0 left to review": {
     "where": [
-      "src/renderer/app.js:1278"
+      "src/renderer/app.js:1300"
     ],
     "context": [
       "else lineBits.push(t('0 left to review'));"
@@ -441,7 +441,7 @@
   },
   "1 to 9 sends it · S skips · Esc goes back": {
     "where": [
-      "src/renderer/app.js:728"
+      "src/renderer/app.js:742"
     ],
     "context": [
       ": t('1 to 9 sends it · S skips · Esc goes back');"
@@ -449,7 +449,7 @@
   },
   "1 to 9 sends the first": {
     "where": [
-      "src/renderer/app.js:736"
+      "src/renderer/app.js:750"
     ],
     "context": [
       "bits.push(n ? tn(n, '{n} picked: 1 to 9 sends it', '{n} picked: 1 to 9 sends them') : t('1 to 9 sends the first'));"
@@ -545,7 +545,7 @@
   },
   "Back to {name}": {
     "where": [
-      "src/renderer/app.js:1309"
+      "src/renderer/app.js:1331"
     ],
     "context": [
       "up.replaceChildren(icon('undo'), document.createTextNode(t('Back to {name}', { name: parent.label })));"
@@ -577,8 +577,8 @@
   },
   "By month": {
     "where": [
-      "src/renderer/app.js:1371",
-      "src/renderer/app.js:1372"
+      "src/renderer/app.js:1393",
+      "src/renderer/app.js:1394"
     ],
     "context": [
       "segment('p-bydate', [['off', t('Off')], ['year', t('By year')], ['month', t('By month')]], 'byDate');",
@@ -587,17 +587,25 @@
   },
   "By year": {
     "where": [
-      "src/renderer/app.js:1371",
-      "src/renderer/app.js:1372"
+      "src/renderer/app.js:1393",
+      "src/renderer/app.js:1394"
     ],
     "context": [
       "segment('p-bydate', [['off', t('Off')], ['year', t('By year')], ['month', t('By month')]], 'byDate');",
       "segment('p-inside', [['off', t('Off')], ['month', t('By month')], ['year', t('By year')]], 'dateInside');"
     ]
   },
+  "Can't show this one": {
+    "where": [
+      "src/renderer/app.js:294"
+    ],
+    "context": [
+      "pic.replaceChildren(icon(kindIcon(it.kind)), h('b', '', t('Can\\'t show this one')), h('span', 'mono who', it.name));"
+    ]
+  },
   "Carry on where you left off": {
     "where": [
-      "src/renderer/app.js:1442"
+      "src/renderer/app.js:1464"
     ],
     "context": [
       "const go = button('btn btn-primary btn-tight', t('Carry on where you left off'), () => carryOn());"
@@ -605,7 +613,7 @@
   },
   "changed {date}": {
     "where": [
-      "src/renderer/app.js:1150"
+      "src/renderer/app.js:1172"
     ],
     "context": [
       "if (date) bits.push(t('changed {date}', { date }));"
@@ -613,7 +621,7 @@
   },
   "Checking for identical copies": {
     "where": [
-      "src/renderer/app.js:458"
+      "src/renderer/app.js:471"
     ],
     "context": [
       "hash: t('Checking for identical copies'),"
@@ -629,7 +637,7 @@
   },
   "Click to pick, drag onto a folder, or press its number": {
     "where": [
-      "src/renderer/app.js:735"
+      "src/renderer/app.js:749"
     ],
     "context": [
       "bits.push(t('Click to pick, drag onto a folder, or press its number'));"
@@ -669,7 +677,7 @@
   },
   "Dragging {n}: let go on a folder, or press Esc|Dragging {n}: let go on a folder, or press Esc": {
     "where": [
-      "src/renderer/app.js:733"
+      "src/renderer/app.js:747"
     ],
     "context": [
       "bits.push(tn(n, 'Dragging {n}: let go on a folder, or press Esc', 'Dragging {n}: let go on a folder, or press Esc'));"
@@ -709,7 +717,7 @@
   },
   "Extras to the trash": {
     "where": [
-      "src/renderer/app.js:1374"
+      "src/renderer/app.js:1396"
     ],
     "context": [
       "segs['p-copies'] = Kit.segmented(el('p-copies'), [['follow', t('Kept with the first one')], ['trash', t('Extras to the trash')]], {"
@@ -745,7 +753,7 @@
   },
   "Fit width": {
     "where": [
-      "src/renderer/app.js:1046"
+      "src/renderer/app.js:1068"
     ],
     "context": [
       "const width = button('zb wide', t('Fit width'), () => { S.big.fit = 'width'; S.big.zoom = 1; paintZoom(); });"
@@ -769,7 +777,7 @@
   },
   "in “{name}”": {
     "where": [
-      "src/renderer/app.js:1276"
+      "src/renderer/app.js:1298"
     ],
     "context": [
       "const lineBits = [t('in “{name}”', { name: base(p.root || S.dest) })];"
@@ -825,7 +833,7 @@
   },
   "Kept with the first one": {
     "where": [
-      "src/renderer/app.js:1374"
+      "src/renderer/app.js:1396"
     ],
     "context": [
       "segs['p-copies'] = Kit.segmented(el('p-copies'), [['follow', t('Kept with the first one')], ['trash', t('Extras to the trash')]], {"
@@ -857,7 +865,7 @@
   },
   "Looking inside {name}": {
     "where": [
-      "src/renderer/app.js:1340"
+      "src/renderer/app.js:1362"
     ],
     "context": [
       "const r = await doing(t('Looking inside {name}', { name: folder.name }), () => api.sortAgain(folder.id).catch((err) => ({ error: plainError(err) })));"
@@ -865,7 +873,7 @@
   },
   "Looking through the folders": {
     "where": [
-      "src/renderer/app.js:456"
+      "src/renderer/app.js:469"
     ],
     "context": [
       "scan: t('Looking through the folders'),"
@@ -881,9 +889,9 @@
   },
   "Moving the files": {
     "where": [
-      "src/renderer/app.js:459",
-      "src/renderer/app.js:882",
-      "src/renderer/app.js:1228"
+      "src/renderer/app.js:472",
+      "src/renderer/app.js:896",
+      "src/renderer/app.js:1250"
     ],
     "context": [
       "apply: t('Moving the files'),",
@@ -903,7 +911,7 @@
   },
   "Muted": {
     "where": [
-      "src/renderer/app.js:372"
+      "src/renderer/app.js:385"
     ],
     "context": [
       "tag.append(icon('speaker'), document.createTextNode(t('Muted')));"
@@ -911,7 +919,7 @@
   },
   "Name it": {
     "where": [
-      "src/renderer/app.js:817"
+      "src/renderer/app.js:831"
     ],
     "context": [
       "input.placeholder = t('Name it');"
@@ -919,7 +927,7 @@
   },
   "New folder": {
     "where": [
-      "src/renderer/app.js:792"
+      "src/renderer/app.js:806"
     ],
     "context": [
       "nb.append(icon('plus'), h('span', '', t('New folder')));"
@@ -927,7 +935,7 @@
   },
   "Next page": {
     "where": [
-      "src/renderer/app.js:1071"
+      "src/renderer/app.js:1093"
     ],
     "context": [
       "next.setAttribute('aria-label', t('Next page'));"
@@ -943,7 +951,7 @@
   },
   "no picture, but it reads as text": {
     "where": [
-      "src/renderer/app.js:1151"
+      "src/renderer/app.js:1173"
     ],
     "context": [
       "bits.push(b.text ? t('no picture, but it reads as text') : t('no preview for this kind'));"
@@ -951,7 +959,7 @@
   },
   "no preview for this kind": {
     "where": [
-      "src/renderer/app.js:1151"
+      "src/renderer/app.js:1173"
     ],
     "context": [
       "bits.push(b.text ? t('no picture, but it reads as text') : t('no preview for this kind'));"
@@ -971,7 +979,7 @@
   },
   "nothing moves": {
     "where": [
-      "src/renderer/app.js:762"
+      "src/renderer/app.js:776"
     ],
     "context": [
       "sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));"
@@ -989,7 +997,7 @@
   },
   "of {n}": {
     "where": [
-      "src/renderer/app.js:636"
+      "src/renderer/app.js:650"
     ],
     "context": [
       "el('left-of').textContent = t('of {n}', { n: num(p.total) });"
@@ -997,8 +1005,8 @@
   },
   "Off": {
     "where": [
-      "src/renderer/app.js:1371",
-      "src/renderer/app.js:1372"
+      "src/renderer/app.js:1393",
+      "src/renderer/app.js:1394"
     ],
     "context": [
       "segment('p-bydate', [['off', t('Off')], ['year', t('By year')], ['month', t('By month')]], 'byDate');",
@@ -1015,8 +1023,8 @@
   },
   "Open in its own app": {
     "where": [
-      "src/renderer/app.js:1050",
-      "src/renderer/app.js:1162"
+      "src/renderer/app.js:1072",
+      "src/renderer/app.js:1184"
     ],
     "context": [
       "const open = button('zb wide', t('Open in its own app'), () => openOwn(b));",
@@ -1025,7 +1033,7 @@
   },
   "Open the folder": {
     "where": [
-      "src/renderer/app.js:1314"
+      "src/renderer/app.js:1336"
     ],
     "context": [
       "el('done-open').replaceChildren(icon('reveal'), document.createTextNode(t('Open the folder')));"
@@ -1033,7 +1041,7 @@
   },
   "or the extra copies go to the trash": {
     "where": [
-      "src/renderer/app.js:1381"
+      "src/renderer/app.js:1403"
     ],
     "context": [
       "el('p-copies-alt').textContent = t('or the extra copies go to the trash');"
@@ -1041,7 +1049,7 @@
   },
   "or the whole pile into year folders first": {
     "where": [
-      "src/renderer/app.js:1379"
+      "src/renderer/app.js:1401"
     ],
     "context": [
       "el('p-bydate-alt').textContent = t('or the whole pile into year folders first');"
@@ -1049,7 +1057,7 @@
   },
   "or use one you have": {
     "where": [
-      "src/renderer/app.js:793"
+      "src/renderer/app.js:807"
     ],
     "context": [
       "const existing = button('pick-existing', t('or use one you have'), (e) => { e.stopPropagation(); useExisting(); });"
@@ -1067,7 +1075,7 @@
   },
   "Page": {
     "where": [
-      "src/renderer/app.js:1105"
+      "src/renderer/app.js:1127"
     ],
     "context": [
       "g.level.textContent = whole ? t('Page') : `${Math.round(g.zoom * 100)}%`;"
@@ -1075,7 +1083,7 @@
   },
   "Page {n} of {pages}": {
     "where": [
-      "src/renderer/app.js:1109"
+      "src/renderer/app.js:1131"
     ],
     "context": [
       "g.where.textContent = pages && pages > 1 ? t('Page {n} of {pages}', { n: g.page, pages }) : '';"
@@ -1131,7 +1139,7 @@
   },
   "Previous page": {
     "where": [
-      "src/renderer/app.js:1067"
+      "src/renderer/app.js:1089"
     ],
     "context": [
       "prev.setAttribute('aria-label', t('Previous page'));"
@@ -1139,7 +1147,7 @@
   },
   "Put them in a “To review” folder": {
     "where": [
-      "src/renderer/app.js:1212"
+      "src/renderer/app.js:1234"
     ],
     "context": [
       "el('end-park').textContent = t('Put them in a “To review” folder');"
@@ -1147,9 +1155,9 @@
   },
   "Putting the files back": {
     "where": [
-      "src/renderer/app.js:460",
-      "src/renderer/app.js:940",
-      "src/renderer/app.js:1319"
+      "src/renderer/app.js:473",
+      "src/renderer/app.js:962",
+      "src/renderer/app.js:1341"
     ],
     "context": [
       "undo: t('Putting the files back'),",
@@ -1159,7 +1167,7 @@
   },
   "Reading dates": {
     "where": [
-      "src/renderer/app.js:457"
+      "src/renderer/app.js:470"
     ],
     "context": [
       "dates: t('Reading dates'),"
@@ -1167,7 +1175,7 @@
   },
   "Review the {n} now|Review the {n} now": {
     "where": [
-      "src/renderer/app.js:1211"
+      "src/renderer/app.js:1233"
     ],
     "context": [
       "el('end-review').textContent = tn(p.skipped, 'Review the {n} now', 'Review the {n} now');"
@@ -1175,7 +1183,7 @@
   },
   "S skips": {
     "where": [
-      "src/renderer/app.js:738"
+      "src/renderer/app.js:752"
     ],
     "context": [
       "bits.push(t('S skips'));"
@@ -1207,7 +1215,7 @@
   },
   "Show in folder": {
     "where": [
-      "src/renderer/app.js:1163"
+      "src/renderer/app.js:1185"
     ],
     "context": [
       "const reveal = button('btn btn-ghost', t('Show in folder'), () => api.revealFile(b.path));"
@@ -1215,7 +1223,7 @@
   },
   "Skip": {
     "where": [
-      "src/renderer/app.js:762"
+      "src/renderer/app.js:776"
     ],
     "context": [
       "sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));"
@@ -1247,7 +1255,7 @@
   },
   "Sort {name} again, inside it": {
     "where": [
-      "src/renderer/app.js:1292"
+      "src/renderer/app.js:1314"
     ],
     "context": [
       "again.setAttribute('aria-label', t('Sort {name} again, inside it', { name: f.name }));"
@@ -1279,7 +1287,7 @@
   },
   "Sort this folder": {
     "where": [
-      "src/renderer/app.js:1291"
+      "src/renderer/app.js:1313"
     ],
     "context": [
       "const again = button('btn btn-ghost btn-tight sort-again', t('Sort this folder'), () => sortInto(f));"
@@ -1287,7 +1295,7 @@
   },
   "Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.": {
     "where": [
-      "src/renderer/app.js:1297"
+      "src/renderer/app.js:1319"
     ],
     "context": [
       "el('done-hint').textContent = t('Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.');"
@@ -1295,7 +1303,7 @@
   },
   "Sorting by date inside your folders": {
     "where": [
-      "src/renderer/app.js:1246"
+      "src/renderer/app.js:1268"
     ],
     "context": [
       "const r = await doing(t('Sorting by date inside your folders'), async () => {"
@@ -1311,7 +1319,7 @@
   },
   "Space opens it big": {
     "where": [
-      "src/renderer/app.js:737"
+      "src/renderer/app.js:751"
     ],
     "context": [
       "bits.push(t('Space opens it big'));"
@@ -1319,7 +1327,7 @@
   },
   "Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back": {
     "where": [
-      "src/renderer/app.js:727"
+      "src/renderer/app.js:741"
     ],
     "context": [
       "? t('Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back')"
@@ -1337,7 +1345,7 @@
   },
   "Start fresh": {
     "where": [
-      "src/renderer/app.js:1444"
+      "src/renderer/app.js:1466"
     ],
     "context": [
       "const fresh = button('btn btn-ghost btn-tight', t('Start fresh'), () => startFresh());"
@@ -1353,7 +1361,7 @@
   },
   "Starting fresh forgets where you were. Nothing is undone and no file moves.": {
     "where": [
-      "src/renderer/app.js:1447"
+      "src/renderer/app.js:1469"
     ],
     "context": [
       "carryBox.append(act, h('p', 'hint carry-note', t('Starting fresh forgets where you were. Nothing is undone and no file moves.')));"
@@ -1369,7 +1377,7 @@
   },
   "Stopped. What was already moved can be taken back.": {
     "where": [
-      "src/renderer/app.js:884"
+      "src/renderer/app.js:898"
     ],
     "context": [
       "if (r.cancelled) { toast(t('Stopped. What was already moved can be taken back.')); await refresh(); return; }"
@@ -1385,12 +1393,12 @@
   },
   "Take back (Z)": {
     "where": [
-      "src/renderer/app.js:892",
-      "src/renderer/app.js:913"
+      "src/renderer/app.js:907",
+      "src/renderer/app.js:935"
     ],
     "context": [
       "else toast(t('{n} into {folder}', { n: num(n), folder: r.folder.name }), { action: { label: t('Take back (Z)'), run: () => undoLast() } });",
-      "action: { label: t('Take back (Z)'), run: async () => { try { await api.sortUnskip(paths); } catch (err) { /* already back */ } await refresh(); } },"
+      "action: { label: t('Take back (Z)'), run: () => undoLast() },"
     ]
   },
   "Take the last move back (Z)": {
@@ -1403,7 +1411,7 @@
   },
   "Taken back.": {
     "where": [
-      "src/renderer/app.js:935"
+      "src/renderer/app.js:957"
     ],
     "context": [
       "try { await api.sortUnskip(paths); toast(t('Taken back.')); } catch (err) { /* already back */ }"
@@ -1499,7 +1507,7 @@
   },
   "That is all of them": {
     "where": [
-      "src/renderer/app.js:1203"
+      "src/renderer/app.js:1225"
     ],
     "context": [
       "el('end-title').textContent = first ? t('That is the whole pile') : t('That is all of them');"
@@ -1539,7 +1547,7 @@
   },
   "That is the whole pile": {
     "where": [
-      "src/renderer/app.js:1203"
+      "src/renderer/app.js:1225"
     ],
     "context": [
       "el('end-title').textContent = first ? t('That is the whole pile') : t('That is all of them');"
@@ -1547,7 +1555,7 @@
   },
   "That kind of file is shown in its folder instead of being started.": {
     "where": [
-      "src/renderer/app.js:1174"
+      "src/renderer/app.js:1196"
     ],
     "context": [
       "if (!r.opened) toast(t('That kind of file is shown in its folder instead of being started.'));"
@@ -1603,7 +1611,7 @@
   },
   "The first lines, because it is text.": {
     "where": [
-      "src/renderer/app.js:1155"
+      "src/renderer/app.js:1177"
     ],
     "context": [
       "body.append(h('p', 'muted sm', t('The first lines, because it is text.')));"
@@ -1619,7 +1627,7 @@
   },
   "The new folder's name": {
     "where": [
-      "src/renderer/app.js:818"
+      "src/renderer/app.js:832"
     ],
     "context": [
       "input.setAttribute('aria-label', t('The new folder\\'s name'));"
@@ -1737,7 +1745,7 @@
   },
   "There is nothing in {names} to sort.": {
     "where": [
-      "src/renderer/app.js:502"
+      "src/renderer/app.js:515"
     ],
     "context": [
       "start.error(t('There is nothing in {names} to sort.', { names: (r.names || []).join(', ') }));"
@@ -1763,7 +1771,7 @@
   },
   "they are still where they were.": {
     "where": [
-      "src/renderer/app.js:1209"
+      "src/renderer/app.js:1231"
     ],
     "context": [
       "document.createTextNode(': ' + t('they are still where they were.')),"
@@ -1837,7 +1845,7 @@
   },
   "Type a name, then Enter makes the folder, and moves any files you picked into it · Esc leaves it": {
     "where": [
-      "src/renderer/app.js:846"
+      "src/renderer/app.js:860"
     ],
     "context": [
       "line.textContent = t('Type a name, then Enter makes the folder, and moves any files you picked into it · Esc leaves it');"
@@ -1845,7 +1853,7 @@
   },
   "Undo this sort": {
     "where": [
-      "src/renderer/app.js:1312"
+      "src/renderer/app.js:1334"
     ],
     "context": [
       "el('done-undo').replaceChildren(icon('undo'), document.createTextNode(t('Undo this sort')));"
@@ -1877,7 +1885,7 @@
   },
   "Wedding/2019-06, once you have sorted": {
     "where": [
-      "src/renderer/app.js:1380"
+      "src/renderer/app.js:1402"
     ],
     "context": [
       "el('p-inside-alt').textContent = t('Wedding/2019-06, once you have sorted');"
@@ -1941,7 +1949,7 @@
   },
   "Whole page": {
     "where": [
-      "src/renderer/app.js:1047"
+      "src/renderer/app.js:1069"
     ],
     "context": [
       "const whole = button('zb wide', t('Whole page'), () => { S.big.fit = 'page'; S.big.zoom = 1; paintZoom(); });"
@@ -1957,7 +1965,7 @@
   },
   "You see a few at a time and put them into folders you name: Dog, Holiday, Wedding. Make the first folder as you go.": {
     "where": [
-      "src/renderer/app.js:531"
+      "src/renderer/app.js:544"
     ],
     "context": [
       "el('ready-say').textContent = t('You see a few at a time and put them into folders you name: Dog, Holiday, Wedding. Make the first folder as you go.');"
@@ -1965,7 +1973,7 @@
   },
   "your {n} folder|your {n} folders": {
     "where": [
-      "src/renderer/app.js:1275"
+      "src/renderer/app.js:1297"
     ],
     "context": [
       "el('done-title').textContent = t('{count} sorted into {folders}', { count: num(moved), folders: tn(made, 'your {n} folder', 'your {n} folders') });"
@@ -1973,7 +1981,7 @@
   },
   "Your folders go in the flow's folder.": {
     "where": [
-      "src/renderer/app.js:541"
+      "src/renderer/app.js:554"
     ],
     "context": [
       "if (S.inFlow) hint.append(document.createTextNode(t('Your folders go in the flow\\'s folder.') + ' '));"
@@ -1990,7 +1998,7 @@
   "Your saved place could not be read, so it was left out. Start sorting again.": {
     "where": [
       "src/main.cjs:910",
-      "src/renderer/app.js:1429"
+      "src/renderer/app.js:1451"
     ],
     "context": [
       "const savedPlaceNote = () => words.t('Your saved place could not be read, so it was left out. Start sorting again.');",
@@ -1999,7 +2007,7 @@
   },
   "Z takes the last move back": {
     "where": [
-      "src/renderer/app.js:739"
+      "src/renderer/app.js:753"
     ],
     "context": [
       "bits.push(t('Z takes the last move back'));"
@@ -2007,7 +2015,7 @@
   },
   "Zoom in": {
     "where": [
-      "src/renderer/app.js:1045"
+      "src/renderer/app.js:1067"
     ],
     "context": [
       "into.setAttribute('aria-label', t('Zoom in'));"
@@ -2015,7 +2023,7 @@
   },
   "Zoom out": {
     "where": [
-      "src/renderer/app.js:1042"
+      "src/renderer/app.js:1064"
     ],
     "context": [
       "out.setAttribute('aria-label', t('Zoom out'));"

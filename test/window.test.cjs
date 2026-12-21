@@ -855,35 +855,17 @@ async function checkBehaviour(win) {
       return made;
     };
 
-    // @@5 begin
-    // 5. A photo opened big is shown at a proper size.
-    await item(5, async () => {
-      // A small picture is the case that went wrong: the view shrank to the picture's own size.
-      const files = [];
-      for (const [name, size] of [['tiny.jpg', '64x48'], ['wide.jpg', '1200x900']]) {
-        const out = path.join(base, name);
-        const made = spawnSync(main.ffmpegPath(), ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=${size}`, '-frames:v', '1', out], { encoding: 'utf8' });
-        need(made.status === 0, 'could not make a photo: ' + made.stderr);
-        files.push([name, fs.readFileSync(out)]);
-      }
-      await fresh(files, true);
-      const [w0, h0] = win.getContentSize();
-      try {
-        for (let at = 0; at < files.length; at++) {
-          await js(`${tileAt(at)}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
-          need(await modeIs('big') && await until(`!!${q('#big-body img')}`), 'the photo did not open big');
-          for (const [w, h] of SIZES) {
-            win.setContentSize(w, h);
-            await wait(400);
-            const m = await js(`(() => { const v = ${q('#zview')}.getBoundingClientRect(); const i = ${q('#big-body img')}.getBoundingClientRect(); const b = ${q('#big-body')}.getBoundingClientRect(); return { vh: v.height, bh: b.height, iw: i.width, ih: i.height, vw: v.width }; })()`);
-            need(m.vh >= m.bh * 0.6 && (m.ih >= m.vh * 0.85 || m.iw >= m.vw * 0.85), `at ${w}x${h} the big photo ${files[at][0]} is a sliver: ${JSON.stringify(m)}`);
-          }
-          await press('Escape');
-          await modeIs('stage');
-        }
-      } finally { win.setContentSize(w0, h0); await wait(300); }
+    // @@6 begin
+    // 6. A picture that cannot be read says so, with its name.
+    await item(6, async () => {
+      await fresh([['p1.png', png(1)], ['broken.png', Buffer.from('this is not a picture')], ['p2.png', png(2)]], true);
+      const note = `(() => { const t = document.querySelector('#stage .tile[data-path$="broken.png"]'); return t ? { img: !!t.querySelector('img'), text: t.querySelector('.pic').textContent } : null; })()`;
+      need(await until(`(() => { const t = ${note}; return t && !t.img; })()`, 6000), 'a broken picture should not leave a broken-image tile: ' + JSON.stringify(await js(note)));
+      const got = await js(note);
+      need(got && /show this one/.test(got.text) && /broken\.png/.test(got.text), 'a broken picture should say it cannot be shown, with its name, in nine at a time: ' + JSON.stringify(got));
+      need(await js(`!!${q('#stage .tile[data-path$="p1.png"] img')}`), 'a good picture should still show');
     });
-    // @@5 end
+    // @@6 end
 
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));

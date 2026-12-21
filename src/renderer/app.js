@@ -284,6 +284,19 @@ function tableOf(text, sep = null) {
 
 const badge = (cls, text) => h('span', cls, text);
 
+/** A picture that cannot be read says so, with its name, instead of leaving a dark tile with a tiny broken-image mark. */
+function pictureIn(pic, it, url) {
+  const img = h('img');
+  img.alt = '';
+  img.addEventListener('error', () => {
+    if (it.kind === 'video') { img.remove(); return; }   // its play button still works
+    pic.className = 'pic other broke';
+    pic.replaceChildren(icon(kindIcon(it.kind)), h('b', '', t('Can\'t show this one')), h('span', 'mono who', it.name));
+  });
+  img.src = url;
+  pic.append(img);
+}
+
 /**
  * What a file looks like, from what the engine's preview said (how, url, peaks, text...).
  * ctx: 'tile' (playable where it is), 'kind' (the start screen), 'small' (the end screen, a done list).
@@ -308,7 +321,7 @@ function picFor(it, ctx = 'tile') {
     if (it.seconds) pic.append(badge('badge-r', clock(it.seconds)));
     if (ext && tile) pic.append(badge('badge-l', ext));
   } else if (it.kind === 'video') {
-    if (it.url) { const img = h('img'); img.alt = ''; img.src = it.url; pic.append(img); } else { pic.classList.add('other'); pic.append(icon('video')); }
+    if (it.url) pictureIn(pic, it, it.url); else { pic.classList.add('other'); pic.append(icon('video')); }
     if (playable) {
       const b = button('vplay', '');
       b.append(icon('play'));
@@ -320,11 +333,11 @@ function picFor(it, ctx = 'tile') {
     if (ext && tile) pic.append(badge('badge-r', ext));
   } else if (it.how === 'pdf' || (it.how === 'still' && it.kind === 'document')) {
     pic.classList.add('docbox');
-    if (it.url) { const img = h('img'); img.alt = ''; img.src = it.url; pic.append(img); }
+    if (it.url) pictureIn(pic, it, it.url);
     const pages = it.pages > 1 ? tn(it.pages, '{n} page', '{n} pages') : '';
     if (tile) pic.append(badge('badge-r', pages ? `${ext || 'PDF'} · ${pages}` : (ext || 'PDF')));
   } else if (it.how === 'image' || it.how === 'still') {
-    if (it.url) { const img = h('img'); img.alt = ''; img.src = it.url; pic.append(img); }
+    if (it.url) pictureIn(pic, it, it.url);
   } else if (it.how === 'text' && it.text) {
     pic.classList.add('paper');
     const sheet = h('div', 'sheetpg');
@@ -773,7 +786,7 @@ function paintShelf() {
     fold.title = f.path;
     const body = h('div', 'fold-body');
     const peek = S.peeks.get(f.id);
-    if (peek) { const img = h('img', 'peek'); img.alt = ''; img.src = peek; body.append(img); }
+    if (peek) { const img = h('img', 'peek'); img.alt = ''; img.addEventListener('error', () => { S.peeks.delete(f.id); img.remove(); }); img.src = peek; body.append(img); }
     const front = h('div', 'fold-front');
     front.append(f.key ? h('span', 'key', String(f.key)) : h('span', 'key', ''), h('b', '', f.name), h('span', 'n', num(f.count)));
     body.append(front);
@@ -1294,7 +1307,7 @@ async function showDone() {
     li.dataset.folder = String(f.id);
     const peek = S.peeks.get(f.id);
     const th = peek ? h('img', 'dthumb') : h('span', 'dthumb');
-    if (peek) { th.alt = ''; th.src = peek; } else th.append(icon('folder'));
+    if (peek) { th.alt = ''; th.addEventListener('error', () => { S.peeks.delete(f.id); th.replaceWith(h('span', 'dthumb', '')); }); th.src = peek; } else th.append(icon('folder'));
     li.append(th, h('b', '', f.name), h('span', 'mono', num(f.count)), h('span', 'grow'));
     if (f.count > 0) {
       const again = button('btn btn-ghost btn-tight sort-again', t('Sort this folder'), () => sortInto(f));
