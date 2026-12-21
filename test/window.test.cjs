@@ -25,6 +25,8 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+// Windows keeps a folder busy for a moment after a file in it closes: try again, and never let tidying end the test.
+function tidy(p) { try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { /* still in use */ } }
 
 // Its own Electron profile for every run, removed on exit: a test that hangs
 // cannot leave its language (localStorage) or anything else set for the next
@@ -191,7 +193,7 @@ async function checkMediaScheme() {
   } catch (err) {
     problems.push('media scheme: ' + err.message);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    tidy(dir);
   }
 }
 
@@ -617,7 +619,7 @@ async function checkTheWindow(win) {
     problems.push('driving the window: ' + (err && err.stack || err));
   } finally {
     try { cdp.detach(); } catch (e) { /* already detached */ }
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
@@ -671,7 +673,7 @@ async function checkLanguageSwitch(win) {
   } finally {
     try { cdp.detach(); } catch (e) { /* already detached */ }
     try { await js(`window.localStorage.clear()`); } catch (e) { /* nothing to clear */ }
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
@@ -777,7 +779,7 @@ async function checkYourTurn(win) {
   } finally {
     try { await js(`window.justsort.sortForget()`); } catch (e) { /* none */ }
     if (!win.isDestroyed()) { await win.loadFile(path.join(RENDERER, 'index.html')); await wait(500); }
-    fs.rmSync(root, { recursive: true, force: true });
+    tidy(root);
   }
 }
 
@@ -1187,7 +1189,7 @@ async function checkBehaviour(win) {
   } finally {
     try { cdp.detach(); } catch (e) { /* already detached */ }
     try { await js(`window.justsort.sortForget()`); } catch (e) { /* none */ }
-    fs.rmSync(base, { recursive: true, force: true });
+    tidy(base);
   }
 }
 
