@@ -142,6 +142,16 @@
   </div>
 </main>
 
+<!-- Undo this sort puts every file back, so it asks first. -->
+<dialog class="k-dialog" id="undo-ask" aria-labelledby="undo-ask-title">
+  <h2 id="undo-ask-title" data-t>Undo this sort?</h2>
+  <p data-t>Every file this sort moved goes back to where it was.</p>
+  <div class="k-dialog-actions">
+    <button type="button" class="btn btn-ghost" id="undo-no" autofocus data-t>Keep the sort</button>
+    <button type="button" class="btn btn-primary" id="undo-yes" data-t>Put the files back</button>
+  </div>
+</dialog>
+
 <!-- Filled by Kit.footer(): the licences and the language, the family promise, the credit. -->
 <footer></footer>
 

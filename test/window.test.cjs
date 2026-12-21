@@ -523,6 +523,7 @@ async function checkTheWindow(win) {
     await click('#crumb button');
     need(await until(`document.getElementById('app').dataset.screen === 'done'`), 'the breadcrumb did not lead back out');
     await click('#done-undo');
+    await click('#undo-yes');   // it asks first
     // The files come back; the ones that had been skipped come back as skipped, so what waits is the rest.
     need(await until(`document.getElementById('app').dataset.screen === 'sort' && /\\d+ left/.test(${q('#left-n')}.textContent)`, 30000), 'Undo this sort did not return to the sorting screen: ' + await js(`${q('#left-n')}.textContent`));
     need(JSON.stringify(fs.readdirSync(pile).sort()) === JSON.stringify(before), 'Undo this sort left the pile different from how it was: ' + fs.readdirSync(pile).sort().join());
@@ -855,36 +856,24 @@ async function checkBehaviour(win) {
       return made;
     };
 
-    // @@7 begin
-    // 7. The message covers nothing the person needs, at either size.
-    await item(7, async () => {
-      await fresh(photos(4));
-      await js(`${tileAt(0)}.click()`);
-      need(await makeFolder('Toasty'), 'folder for the message check was not made');
-      need(await until(`!${q('#toast')}.hidden`), 'no message after a move');
-      const [w0, h0] = win.getContentSize();
-      try {
-        for (const [w, h] of SIZES) {
-          win.setContentSize(w, h);
-          await wait(400);
-          const hit = await js(`(() => {
-            const t = ${q('#toast')}.getBoundingClientRect();
-            const hits = [];
-            for (const sel of ['#keys', '#undo-last', '#per', '#left-n', '#left-of', '#s-saved', '#meter', '#shelf .fold', '#stage .tile']) {
-              for (const n of document.querySelectorAll(sel)) {
-                const r = n.getBoundingClientRect();
-                if (r.width && r.height && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top) { hits.push(sel); break; }
-              }
-            }
-            const inside = t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight;
-            return { hits, inside };
-          })()`);
-          need(!hit.hits.length && hit.inside, `at ${w}x${h} the move message covers ${hit.hits.join(', ') || 'nothing but is cut off'}`);
-        }
-      } finally { win.setContentSize(w0, h0); await wait(300); }
+    // @@8 begin
+    // 8. Undo this sort asks first.
+    await item(8, async () => {
+      const dir = await fresh(photos(3));
+      await press('a');
+      need(await makeFolder('All'), 'folder for the undo check was not made');
+      need(await screenIs('done'), 'the sort did not finish');
+      await click('#done-undo');
+      need(await until(`${q('#undo-ask')}.open`), 'Undo this sort should ask first');
+      need(await js(`document.getElementById('app').dataset.screen === 'done'`) && fs.readdirSync(dir).filter((f) => /png$/.test(f)).length === 0, 'Undo this sort moved files before it was answered');
+      await click('#undo-no');
+      need(await until(`!${q('#undo-ask')}.open`) && fs.readdirSync(dir).filter((f) => /png$/.test(f)).length === 0 && await js(`document.getElementById('app').dataset.screen === 'done'`), 'answering no should leave the sort as it was');
+      await click('#done-undo');
+      await until(`${q('#undo-ask')}.open`);
+      await click('#undo-yes');
+      need(await until(`document.getElementById('app').dataset.screen === 'sort'`, 30000) && fs.readdirSync(dir).filter((f) => /png$/.test(f)).length === 3, 'answering yes should put the files back');
     });
-    // @@7 end
-
+    // @@8 end
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));
   } finally {

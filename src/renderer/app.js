@@ -1337,7 +1337,10 @@ async function showDone() {
   el('done-open').replaceChildren(icon('reveal'), document.createTextNode(t('Open the folder')));
 }
 
-el('done-undo').addEventListener('click', async () => {
+el('done-undo').addEventListener('click', () => { if (!el('done-undo').disabled) el('undo-ask').showModal(); });
+el('undo-no').addEventListener('click', () => el('undo-ask').close());
+el('undo-yes').addEventListener('click', async () => {
+  el('undo-ask').close();
   const inner = S.pass && S.pass.depth > 0;
   const r = await doing(t('Putting the files back'), () => (inner ? api.sortUndoPass() : api.sortUndoAll()).catch((err) => ({ error: plainError(err) })));
   if (!r) return;
