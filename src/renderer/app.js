@@ -435,6 +435,7 @@ function toast(text, { action = null, bad = false, stop = false, keep = false } 
   const box = el('toast');
   clearTimeout(toastTimer);
   el('toast-text').textContent = text;
+  el('toast-text').title = text;   // the whole of a long one, when the header has room for only part
   box.classList.toggle('bad', bad);
   const act = el('toast-act');
   act.hidden = !action;

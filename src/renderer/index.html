@@ -81,6 +81,11 @@
         <div class="meter" id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         <p class="s-saved" id="s-saved" data-t>Your place is saved as you go.</p>
       </div>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+        <span id="toast-text"></span>
+        <button type="button" class="linky" id="toast-act" hidden></button>
+        <button type="button" class="linky" id="toast-stop" hidden data-t>Stop</button>
+      </div>
       <span class="grow"></span>
       <button type="button" class="btn btn-ghost btn-icon" id="undo-last" title="Take the last move back (Z)" data-t-title="Take the last move back (Z)" aria-label="Take the last move back (Z)" data-t-aria-label="Take the last move back (Z)"></button>
       <div id="per"></div>
@@ -114,11 +119,6 @@
 
     <p class="keys" id="keys"></p>
     <div class="shelf-wrap" id="shelf-wrap">
-      <div class="toast" id="toast" role="status" aria-live="polite" hidden>
-        <span id="toast-text"></span>
-        <button type="button" class="linky" id="toast-act" hidden></button>
-        <button type="button" class="linky" id="toast-stop" hidden data-t>Stop</button>
-      </div>
       <div class="shelf" id="shelf" data-k-scrolls></div>
     </div>
   </div>

@@ -180,7 +180,7 @@
 .fold .name-in { flex: 1; min-width: 0; width: 100%; font: 600 13.5px var(--font); color: var(--text); background: transparent; border: 0; outline: 0; padding: 0; }
 .fold .pick-existing { font: var(--weight) 11px var(--font); color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .fold .pick-existing:hover { color: var(--text); }
-.toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + var(--space-2)); z-index: 6; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); font-size: var(--size-md); display: flex; gap: var(--space-3); box-shadow: 0 10px 24px color-mix(in srgb, var(--bg) 70%, transparent); max-width: 92%; white-space: nowrap; }
+.toast { flex: 0 1 auto; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); font-size: var(--size-md); display: flex; gap: var(--space-3); box-shadow: 0 10px 24px color-mix(in srgb, var(--bg) 70%, transparent); white-space: nowrap; }
 .toast[hidden] { display: none; }
 .toast.bad { border-color: var(--bad); }
 #toast-text { overflow: hidden; text-overflow: ellipsis; }

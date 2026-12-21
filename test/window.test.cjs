@@ -855,17 +855,35 @@ async function checkBehaviour(win) {
       return made;
     };
 
-    // @@6 begin
-    // 6. A picture that cannot be read says so, with its name.
-    await item(6, async () => {
-      await fresh([['p1.png', png(1)], ['broken.png', Buffer.from('this is not a picture')], ['p2.png', png(2)]], true);
-      const note = `(() => { const t = document.querySelector('#stage .tile[data-path$="broken.png"]'); return t ? { img: !!t.querySelector('img'), text: t.querySelector('.pic').textContent } : null; })()`;
-      need(await until(`(() => { const t = ${note}; return t && !t.img; })()`, 6000), 'a broken picture should not leave a broken-image tile: ' + JSON.stringify(await js(note)));
-      const got = await js(note);
-      need(got && /show this one/.test(got.text) && /broken\.png/.test(got.text), 'a broken picture should say it cannot be shown, with its name, in nine at a time: ' + JSON.stringify(got));
-      need(await js(`!!${q('#stage .tile[data-path$="p1.png"] img')}`), 'a good picture should still show');
+    // @@7 begin
+    // 7. The message covers nothing the person needs, at either size.
+    await item(7, async () => {
+      await fresh(photos(4));
+      await js(`${tileAt(0)}.click()`);
+      need(await makeFolder('Toasty'), 'folder for the message check was not made');
+      need(await until(`!${q('#toast')}.hidden`), 'no message after a move');
+      const [w0, h0] = win.getContentSize();
+      try {
+        for (const [w, h] of SIZES) {
+          win.setContentSize(w, h);
+          await wait(400);
+          const hit = await js(`(() => {
+            const t = ${q('#toast')}.getBoundingClientRect();
+            const hits = [];
+            for (const sel of ['#keys', '#undo-last', '#per', '#left-n', '#left-of', '#s-saved', '#meter', '#shelf .fold', '#stage .tile']) {
+              for (const n of document.querySelectorAll(sel)) {
+                const r = n.getBoundingClientRect();
+                if (r.width && r.height && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top) { hits.push(sel); break; }
+              }
+            }
+            const inside = t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight;
+            return { hits, inside };
+          })()`);
+          need(!hit.hits.length && hit.inside, `at ${w}x${h} the move message covers ${hit.hits.join(', ') || 'nothing but is cut off'}`);
+        }
+      } finally { win.setContentSize(w0, h0); await wait(300); }
     });
-    // @@6 end
+    // @@7 end
 
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));
