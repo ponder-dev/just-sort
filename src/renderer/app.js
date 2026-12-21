@@ -900,7 +900,14 @@ async function sendTo(folder) {
   if (fold) { fold.classList.add('flash'); setTimeout(() => fold.classList.remove('flash'), 1400); }
 }
 
-async function skipPicked() {
+// What a key or a click acts on is read when its turn comes, so a second S pressed before the first has
+// finished skips the next waiting file instead of the same one again.
+let turns = Promise.resolve();
+const inTurn = (fn) => { turns = turns.then(fn, fn); return turns; };
+
+function skipPicked() { return inTurn(skipNow); }
+
+async function skipNow() {
   const paths = targets();
   if (!paths.length || S.busy) return;
   try {

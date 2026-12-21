@@ -899,6 +899,19 @@ async function checkBehaviour(win) {
     });
     // @@2 end
 
+    // @@4 begin
+    // 4. S pressed fast skips the next waiting file each time.
+    await item(4, async () => {
+      await fresh(photos(6));
+      await js(`(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById('toast-text').textContent)).observe(document.getElementById('toast-text'), { childList: true, characterData: true, subtree: true }); })()`);
+      await press('s'); await press('s'); await press('s');
+      need(await poll(async () => (await pass()).skipped === 3), 'three quick S presses should skip three files: ' + JSON.stringify(await pass()));
+      await wait(500);
+      const said = await js(`window.__said`);
+      need(!said.some((s) => /not waiting/.test(s)), 'quick S presses said: ' + said.filter((s) => /not waiting/.test(s)).join(' | '));
+    });
+    // @@4 end
+
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));
   } finally {
