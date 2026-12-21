@@ -64,8 +64,9 @@ function isRunnable(file) {
   const whole = String(file);
   const cut = Math.max(whole.lastIndexOf('/'), whole.lastIndexOf('\\')) + 1;
   const trim = (n) => n.replace(/[. ]+$/, '');
-  // The whole name is always tested (a colon is an ordinary character on a Mac or Linux),
-  // and on Windows the name without a stream as well.
+  // The whole name is tested, and so is the name with a stream cut off, on every system.
+  // A colon is an ordinary character on a Mac or Linux, but testing the shorter name there
+  // only catches more, which is the safe side.
   const name = trim(whole);
   if (RUNNABLE.test(name)) return true;
   if (RUNNABLE.test(trim(whole.slice(0, cut) + whole.slice(cut).replace(/:.*$/, '')))) return true;
