@@ -168,7 +168,8 @@ test('a PDF: the first page as a picture, the number of pages, and any page aske
     const past = await engine.preview(two, opts({ page: 99 }));
     assert.equal(past.page, 2, 'a page past the end is the last page');
   } else {
-    assert.ok(['pdf', 'card'].includes(a.how));
+    // Where nothing can draw a PDF, its first words are shown instead (the next test).
+    assert.ok(['pdf', 'text', 'card'].includes(a.how), 'a PDF shows as a picture, its words, or a card: ' + a.how);
   }
 });
 
