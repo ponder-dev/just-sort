@@ -835,14 +835,15 @@ function typeFolder() {
       if (!made) { paintShelf(); return; }
       await refreshFolders();
       const f = S.folders.find((x) => x.id === made.id) || made;
-      if (S.items.length) await sendTo(f); else paintShelf();
+      // Only files the person picked go in: making a folder moves nothing otherwise.
+      if (S.sel.size && S.items.length) await sendTo(f); else paintShelf();
     }
   });
   input.addEventListener('blur', () => { if (!finished) close(); });
   paintKeys();
   const line = el('keys');
   line.replaceChildren();
-  line.textContent = t('Type a name, then Enter makes the folder and puts the picked file in it · Esc leaves it');
+  line.textContent = t('Type a name, then Enter makes the folder, and moves any files you picked into it · Esc leaves it');
 }
 
 async function makeFolder(name) {
