@@ -1119,6 +1119,15 @@ async function checkBehaviour(win) {
       need(await poll(async () => (await pass()).skipped === 1), 'Space on Skip should skip the picked file');
       await wait(700);
       need(await js(`!!document.activeElement.closest('#stage .tile')`), 'after a skip by keyboard the focus should be on a waiting file: ' + await js(active));
+      // A held key's repeats do nothing: only the first press of 1, S or Z acts.
+      const before = await pass();
+      await js(`document.activeElement.blur()`);
+      for (const k of ['1', 's']) {
+        await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', repeat: true, bubbles: true }))`);
+        await wait(900);
+        const after = await pass();
+        need(after.waiting === before.waiting && after.skipped === before.skipped, `a held ${k}'s repeat moved or skipped a file: ` + JSON.stringify({ before, after }));
+      }
     });
     // @@9 end
 

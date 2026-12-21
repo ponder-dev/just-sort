@@ -1652,6 +1652,8 @@ document.addEventListener('keydown', async (e) => {
     return;
   }
   if (S.mode === 'end') return;
+  // A held key moves, skips or takes back once, not once per repeat.
+  if (e.repeat && /^[1-9sSzZ]$/.test(k)) { e.preventDefault(); return; }
   if (/^[1-9]$/.test(k)) {
     const f = folderByKey(Number(k));
     if (f) { e.preventDefault(); if (bigOpen && S.big) { S.sel.clear(); S.sel.add(S.big.it.path); } await sendTo(f); }
