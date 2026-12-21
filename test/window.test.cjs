@@ -946,18 +946,18 @@ async function checkBehaviour(win) {
       await js(`${q('#skip-tile')}.focus()`);
       await press(' ');
       need(await poll(async () => (await pass()).skipped === 1) && await modeIs('stage'), 'Space on the Skip tile should skip: ' + JSON.stringify(await pass()) + ' focus ' + await js(active));
-      need(await js(`${active} === 'skip-tile'`), 'focus should stay on Skip after the skip: ' + await js(active));
+      need(await js(`!!document.activeElement.closest('#stage .tile')`), 'focus should be on a waiting file after the skip: ' + await js(active));
       await js(`${q('#undo-last')}.focus()`);
       await press(' ');
       need(await poll(async () => (await pass()).skipped === 0) && await modeIs('stage'), 'Space on the Take back button should take the skip back');
-      // A folder, by keyboard, and focus after the move.
+      // A folder, by keyboard: it sends what is picked.
       const before = (await pass()).waiting;
+      await js(`${tileAt(0)}.focus()`);
+      await press(' ');
       await js(`${q(`.fold[data-folder="${kid}"]`)}.focus()`);
       await press('Enter');
-      need(await poll(async () => (await pass()).waiting === before - 1), 'Enter on a folder should send the first file into it');
+      need(await poll(async () => (await pass()).waiting === before - 1), 'Enter on a folder should send the picked file');
       await wait(500);
-      need(await js(`${active} === ${JSON.stringify(String(kid))}`), 'focus should stay on the folder after a move: ' + await js(active));
-      need(await js(`document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`), 'the focus should be visible after a move');
       // A file picked and sent by number: focus lands on a file.
       await js(`${tileAt(1)}.focus()`);
       await press(' ');
@@ -1081,6 +1081,43 @@ async function checkBehaviour(win) {
     });
     // @@8 end
 
+    // @@9 begin
+    // 9. After a move by keyboard the keyboard is on a file, so a repeated key cannot move one that was never picked.
+    await item(9, async () => {
+      await fresh(photos(6));
+      need(await makeFolder('Keys'), 'the folder was not made');
+      const kid = (await folders())[0].id;
+      const fold = `${q(`.fold[data-folder="${kid}"]`)}`;
+      // Nothing picked: Enter and Space on the folder move nothing, and the hint line says why.
+      await js(`${fold}.focus()`);
+      await press('Enter'); await press(' ');
+      await wait(700);
+      need((await pass()).waiting === 6, 'Enter or Space on a folder with nothing picked moved a file: waiting ' + (await pass()).waiting);
+      need(await js(`/pick/i.test(document.getElementById('keys').textContent)`), 'the hint line should say something is to be picked first: ' + await js(`document.getElementById('keys').textContent`));
+      // One picked: it goes, and the keyboard lands on a waiting file.
+      await js(`${tileAt(1)}.focus()`);
+      await press(' ');
+      await js(`${fold}.focus()`);
+      await press('Enter');
+      need(await poll(async () => (await pass()).waiting === 5), 'Enter on a folder should send the picked file');
+      await wait(700);
+      need(await js(`!!document.activeElement.closest('#stage .tile')`), 'after a move by keyboard the focus should be on a waiting file: ' + await js(active));
+      need(await js(`document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`), 'the focus should be visible after a move');
+      // Another Enter, even a held one, picks that file and moves nothing.
+      await press('Enter'); await press('Enter');
+      await wait(700);
+      need((await pass()).waiting === 5, 'a second Enter moved a file that was not picked: waiting ' + (await pass()).waiting);
+      // Skip, by keyboard: the same.
+      await js(`${tileAt(0)}.focus()`);
+      await press(' ');
+      need(await js(`${tileAt(0)}.classList.contains('sel')`), 'Space should pick the file');
+      await js(`${q('#skip-tile')}.focus()`);
+      await press(' ');
+      need(await poll(async () => (await pass()).skipped === 1), 'Space on Skip should skip the picked file');
+      await wait(700);
+      need(await js(`!!document.activeElement.closest('#stage .tile')`), 'after a skip by keyboard the focus should be on a waiting file: ' + await js(active));
+    });
+    // @@9 end
 
     // @@10 begin
     // 10. Space and Enter on the skip message's Take back press that button, and nothing else.

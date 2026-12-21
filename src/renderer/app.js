@@ -737,7 +737,8 @@ function focusTile(index) {
 function pressable(node, run) {
   node.addEventListener('keydown', (e) => {
     if (e.target !== node || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(e); }
+    // A held key repeats, and must not act again and again.
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) run(e); }
   });
 }
 
@@ -859,7 +860,7 @@ function paintShelf() {
   sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));
   skip.append(sbody);
   skip.addEventListener('click', () => skipPicked());
-  pressable(skip, () => skipPicked());
+  pressable(skip, async () => { await skipPicked(); focusTile(0); });
   shelf.append(skip);
 
   for (const f of S.folders) {
@@ -876,7 +877,7 @@ function paintShelf() {
     body.append(front);
     fold.append(h('div', 'fold-tab'), body);
     fold.addEventListener('click', () => sendTo(f));
-    pressable(fold, () => sendTo(f));
+    pressable(fold, () => sendByKey(f));
     fold.addEventListener('dragover', (e) => { if (S.dragging) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; fold.classList.add('hot'); } });
     fold.addEventListener('dragleave', () => fold.classList.remove('hot'));
     fold.addEventListener('drop', (e) => { e.preventDefault(); fold.classList.remove('hot'); S.dragging = false; sendTo(f); });
@@ -981,6 +982,19 @@ function sentWords(r) {
   const into = t('{n} into {folder}', { n: num(r.moved + r.copiesMoved), folder: r.folder.name });
   if (!r.trashed) return into;
   return into + '. ' + tn(r.trashed, '{n} identical copy went to the trash', '{n} identical copies went to the trash');
+}
+
+/**
+ * Enter or Space on a folder sends what is picked and nothing else, then leaves the keyboard on a waiting
+ * file: left on the folder, the next press would move a file the person never picked.
+ */
+async function sendByKey(folder) {
+  if (!S.sel.size) {
+    el('keys').textContent = t('Nothing is picked yet: Space picks the file the keyboard is on, then Enter on a folder sends it');
+    return;
+  }
+  await sendTo(folder);
+  focusTile(0);
 }
 
 async function sendTo(folder) {
