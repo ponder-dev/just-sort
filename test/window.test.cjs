@@ -846,7 +846,8 @@ async function checkBehaviour(win) {
       win.webContents.focus();
       return dir;
     };
-    const item = async (k, fn) => { try { await fn(); } catch (err) { problems.push(`behaviour ${k}: ` + (err && err.message || err)); } };
+    const only = process.env.JUSTSORT_ITEMS ? process.env.JUSTSORT_ITEMS.split(',') : null;   // a few items by number, to run just those
+    const item = async (k, fn) => { if (only && !only.includes(String(k))) return; try { await fn(); } catch (err) { problems.push(`behaviour ${k}: ` + (err && err.message || err)); } };
     const makeFolder = async (name) => {
       await click('#new-folder');
       await until(`!!${q('#new-folder-name')}`);
@@ -1079,6 +1080,42 @@ async function checkBehaviour(win) {
       need(await until(`document.getElementById('app').dataset.screen === 'sort'`, 30000) && fs.readdirSync(dir).filter((f) => /png$/.test(f)).length === 3, 'answering yes should put the files back');
     });
     // @@8 end
+
+
+    // @@10 begin
+    // 10. Space and Enter on the skip message's Take back press that button, and nothing else.
+    await item(10, async () => {
+      await fresh(photos(6));
+      for (const key of [' ', 'Enter']) {
+        await press('s');
+        need(await poll(async () => (await pass()).skipped === 1), 'S should skip a file');
+        need(await js(`!${q('#toast')}.hidden && !${q('#toast-act')}.hidden`), 'the skip message should offer Take back');
+        await js(`${q('#per [data-value="3"]')}.focus()`);
+        for (let k = 0; k < 4 && !(await js(`${active} === 'toast-act'`)); k++) await press('Tab', 8);
+        need(await js(`${active} === 'toast-act'`), 'Shift+Tab should reach Take back in the message: ' + await js(active));
+        await press(key);
+        need(await poll(async () => (await pass()).skipped === 0), `${key === ' ' ? 'Space' : 'Enter'} on Take back should take the skip back: ` + JSON.stringify(await pass()));
+        need(await modeIs('stage'), `${key === ' ' ? 'Space' : 'Enter'} on Take back opened a file big`);
+      }
+      // The message waits while the keyboard is on its button, so a slow press still takes the skip back.
+      await press('s');
+      need(await poll(async () => (await pass()).skipped === 1), 'S should skip a file again');
+      await js(`${q('#per [data-value="3"]')}.focus()`);
+      for (let k = 0; k < 4 && !(await js(`${active} === 'toast-act'`)); k++) await press('Tab', 8);
+      await wait(8000);
+      need(await js(`!${q('#toast')}.hidden && ${active} === 'toast-act'`), 'the message with the focus on its button should not go away: focus ' + await js(active));
+      await press(' ');
+      need(await poll(async () => (await pass()).skipped === 0) && await modeIs('stage'), 'a slow Space on Take back should take the skip back, not open a file big: ' + JSON.stringify(await pass()));
+      // The big view shows where the keyboard is.
+      await js(`${tileAt(0)}.focus()`);
+      await press('o');
+      need(await modeIs('big'), 'O should open the file big');
+      need(await js(`document.activeElement !== document.body && !!document.activeElement.closest('#big') && document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`), 'the focus should be visible in the big view as soon as it opens: ' + await js(`(() => { const a = document.activeElement; return a.tagName + '#' + a.id + ' ' + getComputedStyle(a).outlineStyle; })()`));
+      await press('Tab');
+      need(await js(`document.activeElement !== document.body && document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`), 'the focus should stay visible in the big view: ' + await js(`(() => { const a = document.activeElement; return a.tagName + '#' + a.id + ' ' + getComputedStyle(a).outlineStyle; })()`));
+    });
+    // @@10 end
+
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));
   } finally {

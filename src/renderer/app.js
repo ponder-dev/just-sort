@@ -459,9 +459,18 @@ function toast(text, { action = null, bad = false, stop = false, keep = false } 
   if (action) act.textContent = action.label;
   el('toast-stop').hidden = !stop;
   box.hidden = false;
-  if (!keep) toastTimer = setTimeout(() => { box.hidden = true; }, bad ? 9000 : 7000);
+  toastDue = false;
+  if (!keep) toastTimer = setTimeout(() => { toastDue = true; leaveToast(); }, bad ? 9000 : 7000);
 }
-function untoast() { clearTimeout(toastTimer); el('toast').hidden = true; }
+function untoast() { clearTimeout(toastTimer); toastDue = false; el('toast').hidden = true; }
+// A message whose button has the keyboard stays until the keyboard leaves it: hiding it under a key
+// that is about to be pressed would leave the focus on nothing, and Space would act on the first file.
+let toastDue = false;
+function leaveToast() {
+  const box = el('toast');
+  if (toastDue && !box.contains(document.activeElement)) { toastDue = false; box.hidden = true; }
+}
+el('toast').addEventListener('focusout', () => setTimeout(leaveToast, 0));
 el('toast-stop').addEventListener('click', () => { S.stopped = true; api.cancel(); });
 
 /** Runs something that moves files: one at a time, with a word on it and a way to stop it. */
@@ -1072,6 +1081,8 @@ async function openBig(it) {
   }
   S.big = { it: { ...it, ...p }, p, page: p.page || 1, zoom: 1, fit: 'page' };
   mode('big');
+  // The keyboard goes to the big view, so there is a ring to see and the keys have somewhere to be.
+  el('big').focus();
   el('big-name').textContent = shownName(it.name);
   const facts = [];
   if (it.kind) facts.push(kindOne(it.kind));
