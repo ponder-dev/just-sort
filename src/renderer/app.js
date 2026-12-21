@@ -932,6 +932,7 @@ function typeFolder() {
       finished = true;
       const made = await makeFolder(name);
       S.typing = false;
+      paintKeys();   // the name box is gone, so is its hint
       if (!made) { paintShelf(); el('new-folder').focus(); return; }
       await refreshFolders();
       const f = S.folders.find((x) => x.id === made.id) || made;

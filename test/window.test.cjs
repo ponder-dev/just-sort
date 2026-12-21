@@ -1116,6 +1116,34 @@ async function checkBehaviour(win) {
     });
     // @@10 end
 
+    // @@11 begin
+    // 11. The hint line goes back to the usual one when the name box closes, whichever way.
+    await item(11, async () => {
+      await fresh(photos(4));
+      const usual = await js(`document.getElementById('keys').textContent`);
+      await js(`${q('#new-folder')}.focus()`);
+      await press('Enter');
+      need(await until(`!!${q('#new-folder-name')}`), 'Enter on New folder should open the name field');
+      need(await js(`/Type a name/.test(document.getElementById('keys').textContent)`), 'the hint should tell how to name the folder');
+      await cdp.sendCommand('Input.insertText', { text: 'Cats' });
+      await press('Enter');
+      need(await poll(async () => (await folders()).some((f) => f.name === 'Cats')), 'the folder was not made');
+      await wait(700);
+      need(await js(`document.getElementById('keys').textContent`) === usual, 'after making a folder with nothing picked the hint should be the usual one: ' + await js(`document.getElementById('keys').textContent`));
+      await js(`${q('#new-folder')}.focus()`);
+      await press('Enter');
+      await until(`!!${q('#new-folder-name')}`);
+      await press('Escape');
+      await wait(300);
+      need(await js(`document.getElementById('keys').textContent`) === usual, 'after Escape from the name box the hint should be the usual one: ' + await js(`document.getElementById('keys').textContent`));
+      await js(`${q('#new-folder')}.focus()`);
+      await press('Enter');
+      await until(`!!${q('#new-folder-name')}`);
+      await press('Enter');   // no name
+      await wait(300);
+      need(await js(`document.getElementById('keys').textContent`) === usual, 'after an empty name the hint should be the usual one: ' + await js(`document.getElementById('keys').textContent`));
+    });
+    // @@11 end
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));
   } finally {
