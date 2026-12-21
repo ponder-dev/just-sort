@@ -799,6 +799,8 @@ async function checkBehaviour(win) {
   try {
     cdp.attach('1.3');
     await cdp.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+    // JUSTSORT_SLOW=4 runs the window four times slower, as a slow machine would.
+    if (Number(process.env.JUSTSORT_SLOW) > 1) await cdp.sendCommand('Emulation.setCPUThrottlingRate', { rate: Number(process.env.JUSTSORT_SLOW) });
     win.webContents.focus();
     const KEYS = {
       Enter: { key: 'Enter', code: 'Enter', vk: 13, text: '\r' }, ' ': { key: ' ', code: 'Space', vk: 32, text: ' ' },
@@ -1165,6 +1167,8 @@ async function checkBehaviour(win) {
         await press('s');
         need(await poll(async () => (await pass()).skipped === 1), 'S should skip a file');
         need(await js(`!${q('#toast')}.hidden && !${q('#toast-act')}.hidden`), 'the skip message should offer Take back');
+        // The message shows at once; the files under it come a moment later. Wait for them, as a person would.
+        need(await until(`!document.querySelector('#stage .loading') && document.querySelectorAll('#stage .tile').length > 0 && !document.querySelector('#stage .tile[data-path$="p1.png"]')`), 'the files did not come back after a skip');
         await js(`${q('#per [data-value="3"]')}.focus()`);
         for (let k = 0; k < 4 && !(await js(`${active} === 'toast-act'`)); k++) await press('Tab', 8);
         need(await js(`${active} === 'toast-act'`), 'Shift+Tab should reach Take back in the message: ' + await js(active));
