@@ -78,6 +78,8 @@ let licenceWindow = null;
  * on purpose.
  */
 let running = null;
+// A second call while one runs is refused, so the first keeps its Stop and its lock on the folders.
+const beginJob = () => guards.startJob(running, () => engine.control(), words.t('Files are being moved. Wait for them, or stop the move first.'));
 
 // The plan being worked on lives here, not in the page: it can be tens of
 // thousands of files, and the page only needs a view of it. `history` is the
@@ -466,7 +468,7 @@ function registerHandlers({ argv = process.argv } = {}) {
     requireAllowed(list);
     if (!list.length) return { mode: 'nothing' };
 
-    running = engine.control();
+    running = beginJob();
     try {
       const scanned = await engine.scan(list, { ctl: running, onProgress: (p) => send('progress', p) });
       if (!scanned.files.length && !scanned.excluded.length) {
@@ -512,7 +514,7 @@ function registerHandlers({ argv = process.argv } = {}) {
       // The most differing bits (of 256) for two pictures to count as look-alikes.
       near: req.near ? Math.max(0, Math.min(128, Math.round(Number(req.nearThreshold) || 10))) : undefined,
     };
-    running = engine.control();
+    running = beginJob();
     try {
       current = await engine.buildPlan(roots, { ...opts, ctl: running, onProgress: (p) => send('progress', p) });
       history = [];
@@ -629,7 +631,7 @@ function registerHandlers({ argv = process.argv } = {}) {
   ipcMain.handle('apply', async (_e, request) => {
     if (!current) throw new Error(words.t('There is no plan to apply.'));
     const dryRun = !!(request && request.dryRun);
-    running = engine.control();
+    running = beginJob();
     try {
       const result = await engine.applyPlan(current, {
         dryRun,
@@ -673,7 +675,7 @@ function registerHandlers({ argv = process.argv } = {}) {
       if (!known.includes(String(file))) throw new Error(words.t('That is not one of the logs this app wrote.'));
       log = String(file);
     }
-    running = engine.control();
+    running = beginJob();
     try {
       const result = await engine.undo(log, { ctl: running, onProgress: (p) => send('progress', p) });
       lastResult = null;
@@ -720,7 +722,7 @@ function registerHandlers({ argv = process.argv } = {}) {
     const d = engine.SORT_DEFAULTS;
     const ffmpeg = ffmpegPath() || undefined;
     const session = engine.createSession({ trash: sortTrash(), ffmpeg, onChange: rememberPlace });
-    running = engine.control();
+    running = beginJob();
     try {
       const result = await session.start(roots, {
         dest,
@@ -845,7 +847,7 @@ function registerHandlers({ argv = process.argv } = {}) {
   // Runs a call that moves files, so it can be cancelled and reports progress.
   const moving = (call) => async (_e, request) => {
     const session = needQuick();
-    running = engine.control();
+    running = beginJob();
     try {
       const r = await call(session, request, { ctl: running, onProgress: (p) => send('progress', p) });
       return { ...r, errors: (r.errors || []).slice(0, 50) };
@@ -865,7 +867,7 @@ function registerHandlers({ argv = process.argv } = {}) {
   // Sort again: a new pass inside one of the person's folders.
   ipcMain.handle('sort-again', async (_e, folderId) => {
     const session = needQuick();
-    running = engine.control();
+    running = beginJob();
     try {
       return await session.sortAgain(folderId, { ctl: running, onProgress: (p) => send('progress', p) });
     } catch (err) {

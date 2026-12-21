@@ -62,4 +62,10 @@ function notWhileRunning(running, message) {
   if (running) throw new Error(message);
 }
 
-module.exports = { realOrNearest, RUNNABLE, isRunnable, notWhileRunning };
+/** Starts the one long job: refuses, with `message`, while another is running, so its Stop is never lost. */
+function startJob(running, make, message) {
+  notWhileRunning(running, message);
+  return make();
+}
+
+module.exports = { realOrNearest, RUNNABLE, isRunnable, notWhileRunning, startJob };

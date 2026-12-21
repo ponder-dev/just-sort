@@ -101,3 +101,12 @@ test('folders are locked while files move, and free again once they have', () =>
   }
   assert.match(main, /const notWhileMoving = \(\) => guards\.notWhileRunning\(running,/);
 });
+
+test('a second long job is refused while one runs, so Stop still reaches the first', () => {
+  const msg = 'Files are being moved.';
+  const first = { cancel() {} };
+  assert.equal(guards.startJob(null, () => first, msg), first);
+  assert.throws(() => guards.startJob(first, () => ({ cancel() {} }), msg), { message: msg });
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.cjs'), 'utf8');
+  assert.doesNotMatch(main, /running = engine\.control\(\)/, 'every job starts through beginJob');
+});
