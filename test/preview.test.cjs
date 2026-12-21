@@ -301,3 +301,54 @@ test('clearing the cache removes only what was made there', async () => {
   assert.deepEqual(fs.readdirSync(cacheDir), []);
   assert.ok(fs.existsSync(keep));
 });
+
+/** A stand-in for ffmpeg that answers -version, and for any other call writes its arguments and a start and end line to a log. */
+function fakeFfmpeg(name) {
+  const bin = path.join(root, name);
+  const log = `${bin}.log`;
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+if (args.includes('-version')) { console.log('fake 1'); process.exit(0); }
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ at: 'start', args }) + '\\n');
+setTimeout(() => { fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ at: 'end' }) + '\\n'); process.exit(1); }, 250);
+`, { mode: 0o755 });
+  return { bin, calls: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []) };
+}
+
+test('ffmpeg is told to read local files only, and only a few run at once', { skip: process.platform === 'win32' }, async () => {
+  const fake = fakeFfmpeg('fake-ffmpeg-a');
+  const files = [];
+  for (let i = 0; i < 8; i++) files.push(fx.put(root, `hostile${i}.mp4`, `not really a video ${i}`));
+  await Promise.all(files.map((f, i) => engine.preview(f, opts({ ffmpeg: fake.bin, platform: 'linux', cacheDir: path.join(root, `cache-fake${i}`) }))));
+  const wav = fx.put(root, 'hostile.wav', 'not really a sound');
+  await engine.preview(wav, opts({ ffmpeg: fake.bin, platform: 'linux', cacheDir: path.join(root, 'cache-fake-wav') }));
+  const calls = fake.calls();
+  const starts = calls.filter((c) => c.at === 'start');
+  assert.ok(starts.length >= 9, `ffmpeg was called for each file, got ${starts.length}`);
+  for (const c of starts) {
+    const i = c.args.indexOf('-i');
+    assert.ok(i > 0, 'the call has an input');
+    const w = c.args.indexOf('-protocol_whitelist');
+    assert.ok(w >= 0 && w < i && c.args[w + 1] === 'file', `the whitelist comes before the input: ${c.args.join(' ')}`);
+  }
+  let open = 0;
+  let most = 0;
+  for (const c of calls) { open += c.at === 'start' ? 1 : -1; most = Math.max(most, open); }
+  assert.ok(most <= 3, `at most 3 at once, saw ${most}`);
+});
+
+test('look-alike analysis and video dates also read local files only', { skip: process.platform === 'win32' }, () => {
+  const fake = fakeFfmpeg('fake-ffmpeg-b');
+  const pic = fx.put(root, 'near.jpg', 'x');
+  engine.analyseImage(pic, { ffmpeg: fake.bin, ffprobe: fake.bin });
+  const mkv = fx.put(root, 'film.mkv', 'x');
+  require('../src/dates.cjs').readCamera(mkv, { ffprobe: fake.bin });
+  const starts = fake.calls().filter((c) => c.at === 'start');
+  assert.ok(starts.length >= 2);
+  for (const c of starts) {
+    const i = c.args.findIndex((a, k) => a === '-i' || k === c.args.length - 1);
+    const w = c.args.indexOf('-protocol_whitelist');
+    assert.ok(w >= 0 && w < i && c.args[w + 1] === 'file', c.args.join(' '));
+  }
+});

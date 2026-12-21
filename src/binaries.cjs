@@ -74,4 +74,12 @@ function resolve(name, dirs = [], allowPath = true) {
   return fromPath(name);
 }
 
-module.exports = { resolve, fromDir, fromPath };
+/**
+ * The arguments for ffmpeg or ffprobe reading a file the person chose: local files only, so a playlist or
+ * other text that names an address (http, tcp, a path on a network share) in a hostile file is not followed.
+ */
+function localOnly(args) {
+  return ['-protocol_whitelist', 'file', ...args];
+}
+
+module.exports = { resolve, fromDir, fromPath, localOnly };

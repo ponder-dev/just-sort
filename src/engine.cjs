@@ -25,6 +25,7 @@ const { spawnSync } = require('node:child_process');
 
 const plan = require('./plan.js');
 const dates = require('./dates.cjs');
+const { localOnly } = require('./binaries.cjs');
 
 /* ----------------------------------------------------------------- basics */
 
@@ -240,12 +241,12 @@ function analyseImage(file, options = {}) {
   const ffmpeg = options.ffmpeg || findFfmpeg();
   if (!ffmpeg) throw failure('needs-ffmpeg', say().t('Finding look-alikes needs ffmpeg, and none was found. Install it, or set JUSTSORT_FFMPEG to its path.'));
   const ffprobe = options.ffprobe || path.join(path.dirname(ffmpeg), process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe');
-  const probe = spawnSync(path.isAbsolute(ffprobe) && !exists(ffprobe) ? 'ffprobe' : ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file], { encoding: 'utf8', timeout: 30000 });
+  const probe = spawnSync(path.isAbsolute(ffprobe) && !exists(ffprobe) ? 'ffprobe' : ffprobe, localOnly(['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file]), { encoding: 'utf8', timeout: 30000 });
   const [w, h] = String(probe.stdout || '').trim().split(',').map(Number);
   if (probe.status !== 0 || !w || !h) return null;
   const width = 256;
   const height = Math.max(8, Math.round((256 * h) / w));
-  const r = spawnSync(ffmpeg, ['-v', 'error', '-noautorotate', '-i', file, '-frames:v', '1', '-vf', `scale=${width}:${height}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: width * height + 4096, timeout: 60000 });
+  const r = spawnSync(ffmpeg, localOnly(['-v', 'error', '-noautorotate', '-i', file, '-frames:v', '1', '-vf', `scale=${width}:${height}:flags=area,format=gray`, '-f', 'rawvideo', '-']), { maxBuffer: width * height + 4096, timeout: 60000 });
   if (r.status !== 0 || !r.stdout || r.stdout.length < width * height) return null;
   const gray = r.stdout;
   return { width: w, height: h, sharpness: plan.sharpnessOf(gray, width, height), dhash: plan.dhash(gray, width, height) };

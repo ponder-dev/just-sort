@@ -18,6 +18,7 @@
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const plan = require('./plan.js');
+const { localOnly } = require('./binaries.cjs');
 
 const WINDOW = 2 * 1024 * 1024;
 
@@ -298,7 +299,7 @@ function findFfprobe(given) {
 }
 
 function ffprobeDate(file, ffprobe) {
-  const r = spawnSync(ffprobe, ['-v', 'error', '-print_format', 'json', '-show_entries', 'format_tags=creation_time', file], { encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync(ffprobe, localOnly(['-v', 'error', '-print_format', 'json', '-show_entries', 'format_tags=creation_time', file]), { encoding: 'utf8', timeout: 20000 });
   if (r.status !== 0) return null;
   try {
     const value = JSON.parse(r.stdout).format.tags.creation_time;

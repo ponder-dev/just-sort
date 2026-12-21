@@ -45,6 +45,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
+const binaries = require('./binaries.cjs');
 const { pathToFileURL } = require('node:url');
 
 const plan = require('./plan.js');
@@ -78,6 +79,24 @@ module.exports = function install(engine) {
         resolve({ status: code, stdout: raw ? stdout : stdout.toString('utf8'), stderr: Buffer.concat(err).toString('utf8') });
       });
     });
+  }
+
+  /**
+   * ffmpeg on a file the person chose: local files only, and at most FFMPEG_AT_ONCE at a time, so a folder of
+   * hostile or huge files cannot start dozens of decoders at once.
+   */
+  const FFMPEG_AT_ONCE = 3;
+  let ffmpegRunning = 0;
+  const ffmpegWaiting = [];
+  async function runFfmpeg(cmd, args, options) {
+    if (ffmpegRunning >= FFMPEG_AT_ONCE) await new Promise((resolve) => ffmpegWaiting.push(resolve)); // the slot is handed over
+    else ffmpegRunning++;
+    try {
+      return await run(cmd, binaries.localOnly(args), options);
+    } finally {
+      const next = ffmpegWaiting.shift();
+      if (next) next(); else ffmpegRunning--;
+    }
   }
 
   const found = new Map();
@@ -114,7 +133,7 @@ module.exports = function install(engine) {
     const args = ['-v', 'error', '-y'];
     if (seek !== null) args.push('-ss', String(seek));
     args.push('-i', file, '-frames:v', '1', '-vf', `scale='min(${size},iw)':-2`, '-q:v', '3', out);
-    const r = await run(ctx.ffmpeg, args, { timeout: 40000 });
+    const r = await runFfmpeg(ctx.ffmpeg, args, { timeout: 40000 });
     return r.status === 0 && nonEmpty(out);
   }
 
@@ -420,7 +439,7 @@ function run(argv) {
         if (++inBlock === 400) { blocks.push(current); current = 0; inBlock = 0; } // 0.1 s blocks
       }
     };
-    const r = await run(ctx.ffmpeg, ['-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', String(PEAK_RATE), '-f', 's16le', '-'], { timeout: 120000, onData: take });
+    const r = await runFfmpeg(ctx.ffmpeg, ['-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', String(PEAK_RATE), '-f', 's16le', '-'], { timeout: 120000, onData: take });
     if (r.status !== 0 || !samples) return null;
     if (inBlock) blocks.push(current);
     const peaks = [];
