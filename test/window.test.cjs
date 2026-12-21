@@ -523,6 +523,7 @@ async function checkTheWindow(win) {
     await click('#crumb button');
     need(await until(`document.getElementById('app').dataset.screen === 'done'`), 'the breadcrumb did not lead back out');
     await click('#done-undo');
+    await click('#undo-yes');   // it asks first
     // The files come back; the ones that had been skipped come back as skipped, so what waits is the rest.
     need(await until(`document.getElementById('app').dataset.screen === 'sort' && /\\d+ left/.test(${q('#left-n')}.textContent)`, 30000), 'Undo this sort did not return to the sorting screen: ' + await js(`${q('#left-n')}.textContent`));
     need(JSON.stringify(fs.readdirSync(pile).sort()) === JSON.stringify(before), 'Undo this sort left the pile different from how it was: ' + fs.readdirSync(pile).sort().join());
@@ -737,6 +738,7 @@ async function checkYourTurn(win) {
       win.setMinimumSize(320, 320);
       try { problems.push(...(await fitCheck(win, [[least[0], least[1]]])).filter((p) => /flow bar/.test(p)).map((p) => `fit in a flow (smallest): ${p}`)); } finally { win.setMinimumSize(...least); }
     }
+    await js(`document.querySelector('#stage .tile').click()`);   // making a folder takes only what is picked
     await js(`document.getElementById('new-folder').click()`);
     await js(`(() => { const i = document.getElementById('new-folder-name'); i.value = 'Keepers'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
     if (!(await until(`document.querySelectorAll('#stage .tile').length === 2`))) problems.push('turn: the first file did not move into the new folder');
@@ -778,6 +780,108 @@ async function checkYourTurn(win) {
   }
 }
 
+
+/* --- the keyboard, the toast and the rest of the window's behaviour, a fresh pile for each ------ */
+
+const SIZES = [[main.WINDOW_OPTIONS.width, main.WINDOW_OPTIONS.height], [main.WINDOW_OPTIONS.width, main.WINDOW_OPTIONS.minHeight], [main.WINDOW_OPTIONS.minWidth, main.WINDOW_OPTIONS.minHeight]];
+
+async function checkBehaviour(win) {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justsort-behave-')));
+  process.env.JUSTSORT_DATA = path.join(base, 'app-data');
+  process.env.JUSTSORT_TRASH_DIR = path.join(base, 'bin');
+  const { js, wait, until, q, click, screenIs, modeIs, tiles } = tools(win);
+  const cdp = win.webContents.debugger;
+  const need = (cond, what) => { if (!cond) problems.push('behaviour: ' + what); return cond; };
+  let n = 0;
+  try {
+    cdp.attach('1.3');
+    await cdp.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+    win.webContents.focus();
+    const KEYS = {
+      Enter: { key: 'Enter', code: 'Enter', vk: 13, text: '\r' }, ' ': { key: ' ', code: 'Space', vk: 32, text: ' ' },
+      Escape: { key: 'Escape', code: 'Escape', vk: 27 }, Tab: { key: 'Tab', code: 'Tab', vk: 9 },
+      ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', vk: 37 }, ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', vk: 38 },
+      ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', vk: 39 }, ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', vk: 40 },
+    };
+    // A real key press, the way the keyboard sends it: down, the character, up.
+    const press = async (k, modifiers = 0) => {
+      const d = KEYS[k] || { key: k, code: /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : 'Digit' + k, vk: k.toUpperCase().charCodeAt(0), text: k };
+      const base = { modifiers, key: d.key, code: d.code, windowsVirtualKeyCode: d.vk, nativeVirtualKeyCode: d.vk };
+      await cdp.sendCommand('Input.dispatchKeyEvent', { type: d.text ? 'keyDown' : 'rawKeyDown', ...base, ...(d.text ? { text: d.text } : {}) });
+      await cdp.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+    };
+    const drop = async (paths) => {
+      for (const type of ['dragEnter', 'dragOver', 'drop']) {
+        await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: paths, dragOperationsMask: 1 } });
+      }
+    };
+    const poll = async (fn, ms = 8000) => { for (let i = 0; i < ms / 100; i++) { try { if (await fn()) return true; } catch (e) { /* between loads */ } await wait(100); } return false; };
+    const pass = () => js(`window.justsort.sortPass()`);
+    const folders = () => js(`window.justsort.sortFolders()`);
+    const photos = (k) => Array.from({ length: k }, (_, i) => [`p${i + 1}.png`, png(i + 1)]);
+    const active = `(() => { const a = document.activeElement; return a ? (a.dataset.path || a.dataset.folder || a.id || a.tagName) : ''; })()`;
+    const tileAt = (i) => `document.querySelectorAll('#stage .tile')[${i}]`;
+    // A fresh sort of a pile made from [name, bytes] pairs, shown three or nine at a time.
+    const fresh = async (files, nine = false) => {
+      const dir = path.join(base, 'pile' + (++n));
+      fs.mkdirSync(dir);
+      files.forEach(([name, bytes], i) => {
+        fs.writeFileSync(path.join(dir, name), bytes);
+        const d = new Date(`2020-01-${String(i + 1).padStart(2, '0')}T10:00:00`);
+        fs.utimesSync(path.join(dir, name), d, d);
+      });
+      await js(`window.justsort.sortForget()`);
+      await js(`window.justsort.placeForget()`);
+      await js(`window.justsort.reloadWindow()`);
+      await wait(1500);
+      await until(`document.getElementById('app').dataset.screen === 'start'`);
+      await drop([dir]);
+      await screenIs('ready');
+      await click('#start-sorting');
+      await screenIs('sort');
+      await js(`${q(`#per [data-value="${nine ? 9 : 3}"]`)}.click()`);
+      await until(`document.querySelectorAll('#stage .tile').length === ${Math.min(files.length, nine ? 9 : 3)}`);
+      await wait(300);
+      win.webContents.focus();
+      return dir;
+    };
+    const item = async (k, fn) => { try { await fn(); } catch (err) { problems.push(`behaviour ${k}: ` + (err && err.message || err)); } };
+    const makeFolder = async (name) => {
+      await click('#new-folder');
+      await until(`!!${q('#new-folder-name')}`);
+      await cdp.sendCommand('Input.insertText', { text: name });
+      await press('Enter');
+      const made = await poll(async () => (await folders()).some((f) => f.name === name));
+      await wait(900);   // the move that may follow, and the page repainting
+      return made;
+    };
+
+    // @@8 begin
+    // 8. Undo this sort asks first.
+    await item(8, async () => {
+      const dir = await fresh(photos(3));
+      await press('a');
+      need(await makeFolder('All'), 'folder for the undo check was not made');
+      need(await screenIs('done'), 'the sort did not finish');
+      await click('#done-undo');
+      need(await until(`${q('#undo-ask')}.open`), 'Undo this sort should ask first');
+      need(await js(`document.getElementById('app').dataset.screen === 'done'`) && fs.readdirSync(dir).filter((f) => /png$/.test(f)).length === 0, 'Undo this sort moved files before it was answered');
+      await click('#undo-no');
+      need(await until(`!${q('#undo-ask')}.open`) && fs.readdirSync(dir).filter((f) => /png$/.test(f)).length === 0 && await js(`document.getElementById('app').dataset.screen === 'done'`), 'answering no should leave the sort as it was');
+      await click('#done-undo');
+      await until(`${q('#undo-ask')}.open`);
+      await click('#undo-yes');
+      need(await until(`document.getElementById('app').dataset.screen === 'sort'`, 30000) && fs.readdirSync(dir).filter((f) => /png$/.test(f)).length === 3, 'answering yes should put the files back');
+    });
+    // @@8 end
+  } catch (err) {
+    problems.push('behaviour: ' + (err && err.stack || err));
+  } finally {
+    try { cdp.detach(); } catch (e) { /* already detached */ }
+    try { await js(`window.justsort.sortForget()`); } catch (e) { /* none */ }
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
 
 /* --- the window --------------------------------------------------------- */
 
@@ -920,6 +1024,7 @@ app.whenReady().then(async () => {
   await checkTheWindow(win);
   await checkLanguageSwitch(win);
   await checkYourTurn(win);
+  await checkBehaviour(win);
 
   if (shot) fs.writeFileSync(shot, (await win.webContents.capturePage()).toPNG());
 

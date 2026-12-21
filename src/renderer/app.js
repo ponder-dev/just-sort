@@ -300,6 +300,19 @@ function tableOf(text, sep = null) {
 
 const badge = (cls, text) => h('span', cls, text);
 
+/** A picture that cannot be read says so, with its name, instead of leaving a dark tile with a tiny broken-image mark. */
+function pictureIn(pic, it, url) {
+  const img = h('img');
+  img.alt = '';
+  img.addEventListener('error', () => {
+    if (it.kind === 'video') { img.remove(); return; }   // its play button still works
+    pic.className = 'pic other broke';
+    pic.replaceChildren(icon(kindIcon(it.kind)), h('b', '', t('Can\'t show this one')), h('span', 'mono who', it.name));
+  });
+  img.src = url;
+  pic.append(img);
+}
+
 /**
  * What a file looks like, from what the engine's preview said (how, url, peaks, text...).
  * ctx: 'tile' (playable where it is), 'kind' (the start screen), 'small' (the end screen, a done list).
@@ -324,7 +337,7 @@ function picFor(it, ctx = 'tile') {
     if (it.seconds) pic.append(badge('badge-r', clock(it.seconds)));
     if (ext && tile) pic.append(badge('badge-l', ext));
   } else if (it.kind === 'video') {
-    if (it.url) { const img = h('img'); img.alt = ''; img.src = it.url; pic.append(img); } else { pic.classList.add('other'); pic.append(icon('video')); }
+    if (it.url) pictureIn(pic, it, it.url); else { pic.classList.add('other'); pic.append(icon('video')); }
     if (playable) {
       const b = button('vplay', '');
       b.append(icon('play'));
@@ -336,11 +349,11 @@ function picFor(it, ctx = 'tile') {
     if (ext && tile) pic.append(badge('badge-r', ext));
   } else if (it.how === 'pdf' || (it.how === 'still' && it.kind === 'document')) {
     pic.classList.add('docbox');
-    if (it.url) { const img = h('img'); img.alt = ''; img.src = it.url; pic.append(img); }
+    if (it.url) pictureIn(pic, it, it.url);
     const pages = it.pages > 1 ? tn(it.pages, '{n} page', '{n} pages') : '';
     if (tile) pic.append(badge('badge-r', pages ? `${ext || 'PDF'} · ${pages}` : (ext || 'PDF')));
   } else if (it.how === 'image' || it.how === 'still') {
-    if (it.url) { const img = h('img'); img.alt = ''; img.src = it.url; pic.append(img); }
+    if (it.url) pictureIn(pic, it, it.url);
   } else if (it.how === 'text' && it.text) {
     pic.classList.add('paper');
     const sheet = h('div', 'sheetpg');
@@ -438,6 +451,7 @@ function toast(text, { action = null, bad = false, stop = false, keep = false } 
   const box = el('toast');
   clearTimeout(toastTimer);
   el('toast-text').textContent = text;
+  el('toast-text').title = text;   // the whole of a long one, when the header has room for only part
   box.classList.toggle('bad', bad);
   const act = el('toast-act');
   act.hidden = !action;
@@ -617,6 +631,7 @@ async function refresh() {
     return;
   }
   if (token !== S.token) return;
+  if (S.pass && S.pass.id !== pass.id) S.lastSkipped = null;   // a skip belongs to the pass it was made in
   S.pass = pass;
   S.folders = folders;
   if (pass.waiting === 0) {
@@ -653,7 +668,7 @@ function paintHeader() {
   const done = p.total ? (p.total - p.waiting) / p.total : 1;
   el('meter').style.setProperty('--p', `${Math.round(done * 100)}%`);
   el('meter').setAttribute('aria-valuenow', String(Math.round(done * 100)));
-  el('undo-last').disabled = !p.canUndoLast;
+  el('undo-last').disabled = !(p.canUndoLast || (S.lastSkipped && S.lastSkipped.length));
   perSeg.set(String(per()));
   const crumb = el('crumb');
   const path = p.path || [];
@@ -788,7 +803,7 @@ function paintShelf() {
     fold.title = f.path;
     const body = h('div', 'fold-body');
     const peek = S.peeks.get(f.id);
-    if (peek) { const img = h('img', 'peek'); img.alt = ''; img.src = peek; body.append(img); }
+    if (peek) { const img = h('img', 'peek'); img.alt = ''; img.addEventListener('error', () => { S.peeks.delete(f.id); img.remove(); }); img.src = peek; body.append(img); }
     const front = h('div', 'fold-front');
     front.append(f.key ? h('span', 'key', String(f.key)) : h('span', 'key', ''), h('b', '', f.name), h('span', 'n', num(f.count)));
     body.append(front);
@@ -851,14 +866,15 @@ function typeFolder() {
       if (!made) { paintShelf(); return; }
       await refreshFolders();
       const f = S.folders.find((x) => x.id === made.id) || made;
-      if (S.items.length) await sendTo(f); else paintShelf();
+      // Only files the person picked go in: making a folder moves nothing otherwise.
+      if (S.sel.size && S.items.length) await sendTo(f); else paintShelf();
     }
   });
   input.addEventListener('blur', () => { if (!finished) close(); });
   paintKeys();
   const line = el('keys');
   line.replaceChildren();
-  line.textContent = t('Type a name, then Enter makes the folder and puts the picked file in it · Esc leaves it');
+  line.textContent = t('Type a name, then Enter makes the folder, and moves any files you picked into it · Esc leaves it');
 }
 
 async function makeFolder(name) {
@@ -906,6 +922,7 @@ async function sendTo(folder) {
   if (r.cancelled) { toast(t('Stopped. What was already moved can be taken back.')); await refresh(); return; }
   if (r.error) { toast(r.error, { bad: true }); await refresh(); return; }
   S.sel.clear();
+  S.lastSkipped = null;   // a move after a skip makes the move the latest action
   const first = moved.find((i) => i.url && (i.how === 'image' || i.how === 'still' || i.how === 'pdf'));
   if (first) S.peeks.set(folder.id, first.url);
   const n = r.moved + r.copiesMoved;
@@ -920,7 +937,14 @@ async function sendTo(folder) {
   if (fold) { fold.classList.add('flash'); setTimeout(() => fold.classList.remove('flash'), 1400); }
 }
 
-async function skipPicked() {
+// What a key or a click acts on is read when its turn comes, so a second S pressed before the first has
+// finished skips the next waiting file instead of the same one again.
+let turns = Promise.resolve();
+const inTurn = (fn) => { turns = turns.then(fn, fn); return turns; };
+
+function skipPicked() { return inTurn(skipNow); }
+
+async function skipNow() {
   const paths = targets();
   if (!paths.length || S.busy) return;
   try {
@@ -932,7 +956,7 @@ async function skipPicked() {
   S.sel.clear();
   S.big = null;
   toast(tn(paths.length, '{n} skipped: it stays where it is', '{n} skipped: they stay where they are'), {
-    action: { label: t('Take back (Z)'), run: async () => { try { await api.sortUnskip(paths); } catch (err) { /* already back */ } await refresh(); } },
+    action: { label: t('Take back (Z)'), run: () => undoLast() },
   });
   S.lastSkipped = paths;
   await refresh();
@@ -952,16 +976,16 @@ function undoWords(r) {
 }
 
 async function undoLast() {
-  if (S.busy || !S.pass || !S.pass.canUndoLast) {
-    // Nothing moved: a skip is the thing to take back
-    if (S.lastSkipped && S.lastSkipped.length) {
-      const paths = S.lastSkipped;
-      S.lastSkipped = null;
-      try { await api.sortUnskip(paths); toast(t('Taken back.')); } catch (err) { /* already back */ }
-      await refresh();
-    }
+  if (S.busy || !S.pass) return;
+  // The latest action is what comes back: a skip made after the last move is that action.
+  if (S.lastSkipped && S.lastSkipped.length) {
+    const paths = S.lastSkipped;
+    S.lastSkipped = null;
+    try { await api.sortUnskip(paths); toast(t('Taken back.')); } catch (err) { /* already back */ }
+    await refresh();
     return;
   }
+  if (!S.pass.canUndoLast) return;
   const r = await doing(t('Putting the files back'), () => api.sortUndoLast().catch((err) => ({ error: plainError(err) })));
   if (!r) return;
   if (r.cancelled) { await refresh(); return; }
@@ -1310,7 +1334,7 @@ async function showDone() {
     li.dataset.folder = String(f.id);
     const peek = S.peeks.get(f.id);
     const th = peek ? h('img', 'dthumb') : h('span', 'dthumb');
-    if (peek) { th.alt = ''; th.src = peek; } else th.append(icon('folder'));
+    if (peek) { th.alt = ''; th.addEventListener('error', () => { S.peeks.delete(f.id); th.replaceWith(h('span', 'dthumb', '')); }); th.src = peek; } else th.append(icon('folder'));
     li.append(th, h('b', '', f.name), h('span', 'mono', num(f.count)), h('span', 'grow'));
     if (f.count > 0) {
       const again = button('btn btn-ghost btn-tight sort-again', t('Sort this folder'), () => sortInto(f));
@@ -1339,7 +1363,10 @@ async function showDone() {
   el('done-open').replaceChildren(icon('reveal'), document.createTextNode(t('Open the folder')));
 }
 
-el('done-undo').addEventListener('click', async () => {
+el('done-undo').addEventListener('click', () => { if (!el('done-undo').disabled) el('undo-ask').showModal(); });
+el('undo-no').addEventListener('click', () => el('undo-ask').close());
+el('undo-yes').addEventListener('click', async () => {
+  el('undo-ask').close();
   const inner = S.pass && S.pass.depth > 0;
   const r = await doing(t('Putting the files back'), () => (inner ? api.sortUndoPass() : api.sortUndoAll()).catch((err) => ({ error: plainError(err) })));
   if (!r) return;

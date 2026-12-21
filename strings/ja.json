@@ -273,7 +273,6 @@
   "This session has already started on a pile. Start a new session for another.": "このセッションはすでに別の山で始まっています。別の山には新しいセッションを始めてください。",
   "This sound could not be read, but it can still be played.": "この音声は読み込めませんでしたが、再生はできます。",
   "To review": "要確認",
-  "Type a name, then Enter makes the folder and puts the picked file in it · Esc leaves it": "名前を入力してEnterでフォルダを作成し、選択したファイルを入れます・Escで中止",
   "Undo this sort": "この仕分けを取り消す",
   "unreadable": "読み取り不可",
   "Use this folder": "このフォルダを使用",
