@@ -910,7 +910,7 @@ async function sendTo(folder) {
   if (first) S.peeks.set(folder.id, first.url);
   const n = r.moved + r.copiesMoved;
   if (n && belt.active) belt.made(r.folder.path);
-  if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + (seen((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });
+  if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + seen((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });
   else toast(sentWords(r), { action: { label: t('Take back (Z)'), run: () => undoLast() } });
   const row = r.folder;
   S.flash = row.id;

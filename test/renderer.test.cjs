@@ -79,3 +79,7 @@ test('every place the window puts a file name goes through shownName', () => {
   assert.match(APP, /h\('h3', 'mono', shownName\(b\.name\)\)/);
   assert.match(APP, /file: shownName\(p\.name \|\| ''\)/);
 });
+
+test('the window script is valid', () => {
+  assert.doesNotThrow(() => new vm.Script(APP, { filename: 'app.js' }));
+});
