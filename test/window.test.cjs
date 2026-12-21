@@ -941,6 +941,7 @@ async function checkBehaviour(win) {
       await cdp.sendCommand('Input.insertText', { text: 'Keys' });
       await press('Enter');
       need(await poll(async () => (await folders()).some((f) => f.name === 'Keys')), 'the keyboard could not make a folder');
+      await wait(900);   // the move that follows, and the page repainting
       const kid = (await folders())[0].id;
       // Skip tile, by keyboard.
       await js(`${q('#skip-tile')}.focus()`);
