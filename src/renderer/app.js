@@ -601,6 +601,7 @@ async function refresh() {
     return;
   }
   if (token !== S.token) return;
+  if (S.pass && S.pass.id !== pass.id) S.lastSkipped = null;   // a skip belongs to the pass it was made in
   S.pass = pass;
   S.folders = folders;
   if (pass.waiting === 0) {
@@ -637,7 +638,7 @@ function paintHeader() {
   const done = p.total ? (p.total - p.waiting) / p.total : 1;
   el('meter').style.setProperty('--p', `${Math.round(done * 100)}%`);
   el('meter').setAttribute('aria-valuenow', String(Math.round(done * 100)));
-  el('undo-last').disabled = !p.canUndoLast;
+  el('undo-last').disabled = !(p.canUndoLast || (S.lastSkipped && S.lastSkipped.length));
   perSeg.set(String(per()));
   const crumb = el('crumb');
   const path = p.path || [];
@@ -884,6 +885,7 @@ async function sendTo(folder) {
   if (r.cancelled) { toast(t('Stopped. What was already moved can be taken back.')); await refresh(); return; }
   if (r.error) { toast(r.error, { bad: true }); await refresh(); return; }
   S.sel.clear();
+  S.lastSkipped = null;   // a move after a skip makes the move the latest action
   const first = moved.find((i) => i.url && (i.how === 'image' || i.how === 'still' || i.how === 'pdf'));
   if (first) S.peeks.set(folder.id, first.url);
   const n = r.moved + r.copiesMoved;
@@ -910,7 +912,7 @@ async function skipPicked() {
   S.sel.clear();
   S.big = null;
   toast(tn(paths.length, '{n} skipped: it stays where it is', '{n} skipped: they stay where they are'), {
-    action: { label: t('Take back (Z)'), run: async () => { try { await api.sortUnskip(paths); } catch (err) { /* already back */ } await refresh(); } },
+    action: { label: t('Take back (Z)'), run: () => undoLast() },
   });
   S.lastSkipped = paths;
   await refresh();
@@ -927,16 +929,16 @@ function undoWords(r) {
 }
 
 async function undoLast() {
-  if (S.busy || !S.pass || !S.pass.canUndoLast) {
-    // Nothing moved: a skip is the thing to take back
-    if (S.lastSkipped && S.lastSkipped.length) {
-      const paths = S.lastSkipped;
-      S.lastSkipped = null;
-      try { await api.sortUnskip(paths); toast(t('Taken back.')); } catch (err) { /* already back */ }
-      await refresh();
-    }
+  if (S.busy || !S.pass) return;
+  // The latest action is what comes back: a skip made after the last move is that action.
+  if (S.lastSkipped && S.lastSkipped.length) {
+    const paths = S.lastSkipped;
+    S.lastSkipped = null;
+    try { await api.sortUnskip(paths); toast(t('Taken back.')); } catch (err) { /* already back */ }
+    await refresh();
     return;
   }
+  if (!S.pass.canUndoLast) return;
   const r = await doing(t('Putting the files back'), () => api.sortUndoLast().catch((err) => ({ error: plainError(err) })));
   if (!r) return;
   if (r.cancelled) { await refresh(); return; }

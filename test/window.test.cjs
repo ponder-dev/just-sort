@@ -870,6 +870,35 @@ async function checkBehaviour(win) {
     });
     // @@1 end
 
+    // @@2 begin
+    // 2. Take back undoes the latest action: the skip, not an earlier move.
+    await item(2, async () => {
+      await fresh(photos(5));
+      await js(`${tileAt(0)}.click()`);
+      need(await makeFolder('A'), 'folder A was not made');
+      need(await poll(async () => (await pass()).waiting === 4), 'the first file did not move into A');
+      const skipped = async (k) => poll(async () => (await pass()).skipped === k);
+      await press('s');
+      need(await skipped(1), 'S did not skip');
+      need(await js(`!${q('#undo-last')}.disabled`), 'the Take back button should be on after a skip');
+      await press('z');
+      need(await skipped(0), 'Z after a skip did not take the skip back');
+      need((await folders())[0].count === 1, 'Z after a skip took the earlier move back instead of the skip');
+      await wait(300);
+      await press('s');
+      need(await skipped(1), 'the second skip did not happen');
+      await click('#undo-last');
+      need(await skipped(0) && (await folders())[0].count === 1, 'the Take back button after a skip should take the skip back, not the move');
+      await press('s');
+      need(await skipped(1), 'the third skip did not happen');
+      await click('#toast-act');
+      need(await skipped(0) && (await folders())[0].count === 1, 'the skip message\'s Take back should take the skip back');
+      await wait(300);
+      await press('z');
+      need(await poll(async () => (await folders())[0].count === 0), 'with the skip taken back, Z should take the move back');
+    });
+    // @@2 end
+
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));
   } finally {
