@@ -40,3 +40,10 @@ test('a batch kept after a partial undo is said, with one full stop between the 
   assert.doesNotMatch(said, /\.\./);
   assert.match(said, /stays on the list/);
 });
+
+test('a hand move says the identical copies it sent to the trash, not only what went into the folder', () => {
+  const sentWords = lift('sentWords');
+  assert.equal(sentWords({ moved: 2, copiesMoved: 1, trashed: 0, folder: { name: 'Trip' } }), '3 into Trip');
+  assert.equal(sentWords({ moved: 2, copiesMoved: 0, trashed: 1, folder: { name: 'Trip' } }), '2 into Trip. 1 identical copy went to the trash');
+  assert.equal(sentWords({ moved: 2, copiesMoved: 0, trashed: 3, folder: { name: 'Trip' } }), '2 into Trip. 3 identical copies went to the trash');
+});

@@ -874,6 +874,13 @@ async function useExisting() {
 
 /* --- moving ----------------------------------------------------------------- */
 
+/** What a finished hand move says: how many went into the folder, and how many identical copies went to the trash. */
+function sentWords(r) {
+  const into = t('{n} into {folder}', { n: num(r.moved + r.copiesMoved), folder: r.folder.name });
+  if (!r.trashed) return into;
+  return into + '. ' + tn(r.trashed, '{n} identical copy went to the trash', '{n} identical copies went to the trash');
+}
+
 async function sendTo(folder) {
   const paths = targets();
   if (!paths.length || S.busy) return;
@@ -888,7 +895,7 @@ async function sendTo(folder) {
   const n = r.moved + r.copiesMoved;
   if (n && belt.active) belt.made(r.folder.path);
   if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + ((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });
-  else toast(t('{n} into {folder}', { n: num(n), folder: r.folder.name }), { action: { label: t('Take back (Z)'), run: () => undoLast() } });
+  else toast(sentWords(r), { action: { label: t('Take back (Z)'), run: () => undoLast() } });
   const row = r.folder;
   S.flash = row.id;
   S.big = null;
