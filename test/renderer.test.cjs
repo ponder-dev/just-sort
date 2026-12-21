@@ -11,16 +11,18 @@ const vm = require('node:vm');
 const APP = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8');
 
 /** The source of a top-level function, from its line to the closing brace at the start of a line. */
-function lift(name, context = {}) {
-  const m = APP.match(new RegExp(`^(?:async )?function ${name}\\(.*?^\\}`, 'ms'));
-  assert.ok(m, `${name} is in app.js`);
+function lift(name, context = {}, also = []) {
   const sandbox = vm.createContext({
     t: (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]),
     tn: (n, one, many) => (n === 1 ? one : many).replace('{n}', n),
     num: (n) => String(n),
     ...context,
   });
-  vm.runInContext(m[0], sandbox);
+  for (const n of [...also, name]) {
+    const m = APP.match(new RegExp(`^(?:async )?function ${n}\\(.*?^\\}`, 'ms'));
+    assert.ok(m, `${n} is in app.js`);
+    vm.runInContext(m[0], sandbox);
+  }
   return sandbox[name];
 }
 
@@ -46,4 +48,34 @@ test('a hand move says the identical copies it sent to the trash, not only what 
   assert.equal(sentWords({ moved: 2, copiesMoved: 1, trashed: 0, folder: { name: 'Trip' } }), '3 into Trip');
   assert.equal(sentWords({ moved: 2, copiesMoved: 0, trashed: 1, folder: { name: 'Trip' } }), '2 into Trip. 1 identical copy went to the trash');
   assert.equal(sentWords({ moved: 2, copiesMoved: 0, trashed: 3, folder: { name: 'Trip' } }), '2 into Trip. 3 identical copies went to the trash');
+});
+
+test('a file name with direction or control characters is shown with them made visible, and isolated', () => {
+  const shownName = lift('shownName', {}, ['seen']);
+  assert.equal(shownName('holiday.jpg'), 'holiday.jpg', 'an ordinary name is untouched');
+  assert.equal(shownName('naïve café 写真.jpg'), 'naïve café 写真.jpg');
+  const spoof = shownName('holiday\u202Egpj.exe');
+  assert.ok(!spoof.includes('\u202E'), 'the override is not left active');
+  assert.ok(spoof.includes('U+202E'), 'it is written out so it can be seen');
+  assert.ok(spoof.startsWith('\u2068') && spoof.endsWith('\u2069'), 'and the name cannot reorder what is beside it');
+  assert.ok(!shownName('a\u0007b\u0000c.txt').match(/[\u0000-\u001f]/), 'control characters are written out');
+  assert.ok(shownName('a\u2066b').includes('U+2066'));
+  const hebrew = shownName('שלום.txt');
+  assert.ok(hebrew.startsWith('\u2068') && hebrew.endsWith('\u2069'), 'a name that really is right to left is isolated, and its letters stay');
+  assert.ok(hebrew.includes('שלום'));
+  assert.equal(shownName('a\u200Db.txt'), 'a\u200Db.txt', 'a joiner, which real names use, is left');
+});
+
+test('error words from the engine have such characters made visible too', () => {
+  const plainError = lift('plainError', {}, ['seen']);
+  const said = plainError(new Error('/pile/x\u202Egpj.exe could not be moved'));
+  assert.ok(!said.includes('\u202E') && said.includes('U+202E'));
+});
+
+test('every place the window puts a file name goes through shownName', () => {
+  assert.match(APP, /el\('big-name'\)\.textContent = shownName\(it\.name\)/);
+  assert.match(APP, /h\('p', 'nm mono', shownName\(it\.name\)\)/);
+  assert.match(APP, /tile\.title = shownName\(it\.name\)/);
+  assert.match(APP, /h\('h3', 'mono', shownName\(b\.name\)\)/);
+  assert.match(APP, /file: shownName\(p\.name \|\| ''\)/);
 });

@@ -47,8 +47,24 @@ const icon = (name) => Kit.icon(name);
 
 // ipcRenderer.invoke wraps a handler's error as "Error invoking remote
 // method 'x': Error: <message>"; only the message is ours to show.
+/**
+ * Text that holds a file name, made safe to read: direction overrides, isolates, other invisible marks and
+ * control characters are written out (U+202E) instead of acting, so a name cannot pose as another.
+ * A joiner (U+200C, U+200D) is left, since real names use it.
+ */
+function seen(text) {
+  return String(text).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g,
+    (c) => `\u2039U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}\u203a`);
+}
+
+/** A file name for the screen: made safe, and, when it has anything that could reorder the text beside it, isolated. */
+function shownName(name) {
+  const safe = seen(name);
+  return safe !== String(name) || /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefe]/.test(safe) ? `\u2068${safe}\u2069` : safe;
+}
+
 function plainError(err) {
-  const text = String((err && err.message) || err || '');
+  const text = seen(String((err && err.message) || err || ''));
   return text.replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, '');
 }
 const base = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
@@ -290,7 +306,7 @@ const badge = (cls, text) => h('span', cls, text);
  */
 function picFor(it, ctx = 'tile') {
   const pic = h('div', 'pic');
-  const ext = extName(it.name).toUpperCase();
+  const ext = seen(extName(it.name).toUpperCase());
   const tile = ctx === 'tile';
   const playable = Boolean(it.playUrl) && tile;
   if (it.kind === 'audio' || it.how === 'waveform') {
@@ -304,7 +320,7 @@ function picFor(it, ctx = 'tile') {
     } else {
       pic.append(icon('music'));
     }
-    pic.append(waveBars(it.peaks, tile ? 30 : 16, it.name));
+    pic.append(waveBars(it.peaks, tile ? 30 : 16, shownName(it.name)));
     if (it.seconds) pic.append(badge('badge-r', clock(it.seconds)));
     if (ext && tile) pic.append(badge('badge-l', ext));
   } else if (it.kind === 'video') {
@@ -463,13 +479,13 @@ api.onProgress((p) => {
   if (!p) return;
   const what = STAGE_WORDS()[p.stage] || t('Working');
   if (S.reading) {
-    if (p.stage === 'scan' && !p.total) run.working({ what, unknown: true, file: p.name || '' });
+    if (p.stage === 'scan' && !p.total) run.working({ what, unknown: true, file: shownName(p.name || '') });
     else {
       run.working({
         what,
         count: p.total ? t('{done} of {total}', { done: num(p.done || 0), total: num(p.total) }) : '',
         fraction: Number.isFinite(p.fraction) ? p.fraction : 0,
-        file: p.name || '',
+        file: shownName(p.name || ''),
       });
     }
   } else if (S.busy && !el('toast').hidden && el('toast-stop').hidden === false && p.total) {
@@ -667,8 +683,8 @@ function buildTile(it, i) {
   tile.draggable = true;
   const tick = h('span', 'tick');
   tick.append(icon('check'));
-  tile.append(tick, picFor(it, 'tile'), h('p', 'nm mono', it.name));
-  tile.title = it.name;
+  tile.append(tick, picFor(it, 'tile'), h('p', 'nm mono', shownName(it.name)));
+  tile.title = shownName(it.name);
   tile.addEventListener('click', (e) => {
     if (e.target.closest('button, .scrub')) return;
     pick(i, e);
@@ -894,7 +910,7 @@ async function sendTo(folder) {
   if (first) S.peeks.set(folder.id, first.url);
   const n = r.moved + r.copiesMoved;
   if (n && belt.active) belt.made(r.folder.path);
-  if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + ((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });
+  if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + (seen((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });
   else toast(sentWords(r), { action: { label: t('Take back (Z)'), run: () => undoLast() } });
   const row = r.folder;
   S.flash = row.id;
@@ -972,7 +988,7 @@ async function openBig(it) {
   }
   S.big = { it: { ...it, ...p }, p, page: p.page || 1, zoom: 1, fit: 'page' };
   mode('big');
-  el('big-name').textContent = it.name;
+  el('big-name').textContent = shownName(it.name);
   const facts = [];
   if (it.kind) facts.push(kindOne(it.kind));
   if (p.seconds) facts.push(clock(p.seconds));
@@ -1022,7 +1038,7 @@ function bigAudio(b) {
   audio.preload = 'auto';
   const wrap = h('div', 'audbig');
   const mid = h('div', 'mid');
-  const wave = waveBars(b.peaks, 70, b.name);
+  const wave = waveBars(b.peaks, 70, shownName(b.name));
   const tp = transport(audio, {
     bar: true,
     onFrac: (p) => { const bars = [...wave.children]; const on = Math.round(p * bars.length); bars.forEach((x, k) => x.classList.toggle('on', k < on)); },
@@ -1151,9 +1167,9 @@ async function turnPage(d) {
 function bigCard(b) {
   const card = h('div', 'nopv');
   const ico = h('div', 'np-ico');
-  ico.append(icon(kindIcon(b.kind)), h('span', 'mono', extName(b.name) ? `.${extName(b.name).toUpperCase()}` : kindOne(b.kind)));
+  ico.append(icon(kindIcon(b.kind)), h('span', 'mono', extName(b.name) ? `.${seen(extName(b.name).toUpperCase())}` : kindOne(b.kind)));
   const body = h('div', 'np-body');
-  body.append(h('h3', 'mono', b.name));
+  body.append(h('h3', 'mono', shownName(b.name)));
   const bits = [kindOne(b.kind), size(b.bytes)];
   const date = dateText(b.date);
   if (date) bits.push(t('changed {date}', { date }));
@@ -1223,7 +1239,7 @@ async function showEnd() {
   skips.replaceChildren();
   let page = null;
   try { page = await api.sortFiles({ offset: 0, limit: 14, state: 'skipped' }); } catch (err) { /* the thumbnails are a courtesy */ }
-  if (page) for (const it of page.items) { const s = h('div', 'sk'); s.title = it.name; s.append(picFor(it, 'small')); skips.append(s); }
+  if (page) for (const it of page.items) { const s = h('div', 'sk'); s.title = shownName(it.name); s.append(picFor(it, 'small')); skips.append(s); }
   el('keys').textContent = '';
 }
 
