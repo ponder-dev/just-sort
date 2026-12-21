@@ -52,19 +52,19 @@ const icon = (name) => Kit.icon(name);
  * control characters are written out (U+202E) instead of acting, so a name cannot pose as another.
  * A joiner (U+200C, U+200D) is left, since real names use it.
  */
-function seen(text) {
+function spelled(text) {
   return String(text).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g,
     (c) => `\u2039U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}\u203a`);
 }
 
 /** A file name for the screen: made safe, and, when it has anything that could reorder the text beside it, isolated. */
 function shownName(name) {
-  const safe = seen(name);
+  const safe = spelled(name);
   return safe !== String(name) || /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefe]/.test(safe) ? `\u2068${safe}\u2069` : safe;
 }
 
 function plainError(err) {
-  const text = seen(String((err && err.message) || err || ''));
+  const text = spelled(String((err && err.message) || err || ''));
   return text.replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, '');
 }
 const base = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
@@ -306,7 +306,7 @@ const badge = (cls, text) => h('span', cls, text);
  */
 function picFor(it, ctx = 'tile') {
   const pic = h('div', 'pic');
-  const ext = seen(extName(it.name).toUpperCase());
+  const ext = spelled(extName(it.name).toUpperCase());
   const tile = ctx === 'tile';
   const playable = Boolean(it.playUrl) && tile;
   if (it.kind === 'audio' || it.how === 'waveform') {
@@ -910,7 +910,7 @@ async function sendTo(folder) {
   if (first) S.peeks.set(folder.id, first.url);
   const n = r.moved + r.copiesMoved;
   if (n && belt.active) belt.made(r.folder.path);
-  if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + seen((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });
+  if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + spelled((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });
   else toast(sentWords(r), { action: { label: t('Take back (Z)'), run: () => undoLast() } });
   const row = r.folder;
   S.flash = row.id;
@@ -1167,7 +1167,7 @@ async function turnPage(d) {
 function bigCard(b) {
   const card = h('div', 'nopv');
   const ico = h('div', 'np-ico');
-  ico.append(icon(kindIcon(b.kind)), h('span', 'mono', extName(b.name) ? `.${seen(extName(b.name).toUpperCase())}` : kindOne(b.kind)));
+  ico.append(icon(kindIcon(b.kind)), h('span', 'mono', extName(b.name) ? `.${spelled(extName(b.name).toUpperCase())}` : kindOne(b.kind)));
   const body = h('div', 'np-body');
   body.append(h('h3', 'mono', shownName(b.name)));
   const bits = [kindOne(b.kind), size(b.bytes)];

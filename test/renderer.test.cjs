@@ -51,7 +51,7 @@ test('a hand move says the identical copies it sent to the trash, not only what 
 });
 
 test('a file name with direction or control characters is shown with them made visible, and isolated', () => {
-  const shownName = lift('shownName', {}, ['seen']);
+  const shownName = lift('shownName', {}, ['spelled']);
   assert.equal(shownName('holiday.jpg'), 'holiday.jpg', 'an ordinary name is untouched');
   assert.equal(shownName('naïve café 写真.jpg'), 'naïve café 写真.jpg');
   const spoof = shownName('holiday\u202Egpj.exe');
@@ -67,7 +67,7 @@ test('a file name with direction or control characters is shown with them made v
 });
 
 test('error words from the engine have such characters made visible too', () => {
-  const plainError = lift('plainError', {}, ['seen']);
+  const plainError = lift('plainError', {}, ['spelled']);
   const said = plainError(new Error('/pile/x\u202Egpj.exe could not be moved'));
   assert.ok(!said.includes('\u202E') && said.includes('U+202E'));
 });
