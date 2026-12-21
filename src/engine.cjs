@@ -682,7 +682,7 @@ async function undo(logFile, options = {}) {
     for (const r of renames) if (out === r.from || out.startsWith(r.from + path.sep)) out = r.to + out.slice(r.from.length);
     return out;
   };
-  const todo = entries.filter((e) => !state.done.has(e.to)).map((e) => ({ ...e, key: e.to, to: remap(e.to) }));
+  const todo = entries.filter((e) => !state.done.has(e.to)).map((e) => ({ ...e, key: e.to, from: remap(e.from), to: remap(e.to) }));
   const total = todo.length + trashEntries.length;
   let n = 0;
 

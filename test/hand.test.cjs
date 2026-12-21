@@ -718,6 +718,21 @@ test('dates inside folders, by year, and with --file-date ask a file that only h
   assert.equal(names(path.join(wedding.path, '2019')).length, 3);
 });
 
+test('undo of a dates-inside batch after the folder was renamed puts files in the renamed folder, and the older move still finds them', async () => {
+  const { session, wedding, dir, dest } = await dated();
+  await session.datesInside();
+  session.renameFolder(wedding.id, 'Marriage');
+  const u = await session.undoLast();
+  assert.equal(u.kind, 'date');
+  assert.equal(u.restored, 5);
+  assert.ok(!fs.existsSync(path.join(dest, 'Wedding')), 'the old name is not made again');
+  assert.equal(names(path.join(dest, 'Marriage')).length, 5);
+  const u2 = await session.undoLast();
+  assert.equal(u2.restored, 5);
+  assert.equal(u2.missing, 0);
+  assert.equal(names(dir).length, 5);
+});
+
 test('dates inside folders is one log: undo the last move takes it back, folders it made go', async () => {
   const { session, wedding } = await dated();
   await session.datesInside();
