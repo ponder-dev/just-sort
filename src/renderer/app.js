@@ -1084,16 +1084,23 @@ async function undoLast() {
 
 const bigBody = el('big-body');
 
+let bigAsks = 0;
 async function openBig(it) {
   if (S.busy || !it) return;
   stopPlaying();
+  const asked = ++bigAsks;
+  const focusThen = document.activeElement;
   let p;
   try {
     p = await api.sortPreview({ path: it.path, size: 1400 });
   } catch (err) {
-    toast(plainError(err), { bad: true });
+    if (asked === bigAsks) toast(plainError(err), { bad: true });
     return;
   }
+  // A slow preview must not open over what the person went on to do: a newer ask, another
+  // screen, or the keyboard moved somewhere else while it loaded.
+  const now = document.activeElement;
+  if (asked !== bigAsks || app.dataset.screen !== 'sort' || S.mode !== 'stage' || (now !== focusThen && now && now !== document.body)) return;
   S.big = { it: { ...it, ...p }, p, page: p.page || 1, zoom: 1, fit: 'page' };
   mode('big');
   // The keyboard goes to the big view, so there is a ring to see and the keys have somewhere to be.

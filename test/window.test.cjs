@@ -937,6 +937,32 @@ async function checkBehaviour(win) {
       need(await until(`!!${q('#new-folder-name')}`), 'Space on the New folder tile should open the name field');
       await press('Escape');
       need(await until(`!${q('#new-folder-name')}`) && await js(`${active} === 'new-folder'`), 'Escape from the name field should leave focus on New folder: ' + await js(active));
+      // A slow preview: Space asks for a file big, then the person goes on to New folder before it loads.
+      // The big view must not open over the name field and take the keyboard.
+      {
+        const { ipcMain } = require('electron');
+        const real = ipcMain._invokeHandlers && ipcMain._invokeHandlers.get('sort-preview');
+        need(!!real, 'the test could not reach the preview handler to slow it');
+        if (real) {
+          ipcMain.removeHandler('sort-preview');
+          ipcMain.handle('sort-preview', async (e, r) => { await new Promise((ok) => setTimeout(ok, 1500)); return real(e, r); });
+          try {
+            await js(`${tileAt(0)}.focus()`);
+            await js(`document.activeElement.blur()`);
+            await press(' ');
+            await js(`${q('#new-folder')}.focus()`);
+            await press(' ');
+            need(await until(`!!${q('#new-folder-name')}`), 'Space on the New folder tile should open the name field');
+            await wait(2500);
+            need(await modeIs('stage') && await js(`!!${q('#new-folder-name')}`), 'a slow preview opened big over the name field: ' + await js(active));
+            await press('Escape');
+            await until(`!${q('#new-folder-name')}`);
+          } finally {
+            ipcMain.removeHandler('sort-preview');
+            ipcMain.handle('sort-preview', real);
+          }
+        }
+      }
       await js(`${q('#new-folder')}.focus()`);
       await press('Enter');
       need(await until(`!!${q('#new-folder-name')}`), 'Enter on the New folder tile should open the name field');
