@@ -1131,7 +1131,7 @@
   const NAMES = {
     justcut: 'Just Cut', justcolor: 'Just Color', justsound: 'Just Sound', justoverlay: 'Just Overlay', justcaption: 'Just Caption',
     justsort: 'Just Sort', justicons: 'Just Icons', justmp3: 'Just MP3', justjpeg: 'Just JPEG', justfits: 'Just Fits',
-    justzip: 'Just Zip', justshots: 'Just Shots', justpreview: 'Just Preview',
+    justzip: 'Just Zip', justshots: 'Just Shots', justpeek: 'Just Peek',
   };
   const nameOf = (id) => NAMES[id] || String(id).replace(/^just/, 'Just ').replace(/\s+/g, ' ').trim();
 
