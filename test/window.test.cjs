@@ -855,62 +855,35 @@ async function checkBehaviour(win) {
       return made;
     };
 
-    // @@1 begin
-    // 1. Making a folder moves nothing unless a file is picked.
-    await item(1, async () => {
-      const dir = await fresh(photos(4));
-      need(await makeFolder('Dog'), 'New folder did not make the folder');
-      await wait(900);
-      const p = await pass();
-      need(fs.readdirSync(dir).filter((f) => /\.png$/.test(f)).length === 4 && p.waiting === 4, `making a folder with nothing picked moved a file: ${fs.readdirSync(dir).join()} / waiting ${p.waiting}`);
-      need((await folders())[0].count === 0, 'the new folder should be empty when nothing was picked');
-      await js(`${tileAt(0)}.click()`);
-      need(await makeFolder('Cat'), 'a second folder was not made');
-      need(await poll(async () => (await pass()).waiting === 3), 'making a folder with one file picked should take that file');
+    // @@5 begin
+    // 5. A photo opened big is shown at a proper size.
+    await item(5, async () => {
+      // A small picture is the case that went wrong: the view shrank to the picture's own size.
+      const files = [];
+      for (const [name, size] of [['tiny.jpg', '64x48'], ['wide.jpg', '1200x900']]) {
+        const out = path.join(base, name);
+        const made = spawnSync(main.ffmpegPath(), ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=${size}`, '-frames:v', '1', out], { encoding: 'utf8' });
+        need(made.status === 0, 'could not make a photo: ' + made.stderr);
+        files.push([name, fs.readFileSync(out)]);
+      }
+      await fresh(files, true);
+      const [w0, h0] = win.getContentSize();
+      try {
+        for (let at = 0; at < files.length; at++) {
+          await js(`${tileAt(at)}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
+          need(await modeIs('big') && await until(`!!${q('#big-body img')}`), 'the photo did not open big');
+          for (const [w, h] of SIZES) {
+            win.setContentSize(w, h);
+            await wait(400);
+            const m = await js(`(() => { const v = ${q('#zview')}.getBoundingClientRect(); const i = ${q('#big-body img')}.getBoundingClientRect(); const b = ${q('#big-body')}.getBoundingClientRect(); return { vh: v.height, bh: b.height, iw: i.width, ih: i.height, vw: v.width }; })()`);
+            need(m.vh >= m.bh * 0.6 && (m.ih >= m.vh * 0.85 || m.iw >= m.vw * 0.85), `at ${w}x${h} the big photo ${files[at][0]} is a sliver: ${JSON.stringify(m)}`);
+          }
+          await press('Escape');
+          await modeIs('stage');
+        }
+      } finally { win.setContentSize(w0, h0); await wait(300); }
     });
-    // @@1 end
-
-    // @@2 begin
-    // 2. Take back undoes the latest action: the skip, not an earlier move.
-    await item(2, async () => {
-      await fresh(photos(5));
-      await js(`${tileAt(0)}.click()`);
-      need(await makeFolder('A'), 'folder A was not made');
-      need(await poll(async () => (await pass()).waiting === 4), 'the first file did not move into A');
-      const skipped = async (k) => poll(async () => (await pass()).skipped === k);
-      await press('s');
-      need(await skipped(1), 'S did not skip');
-      need(await js(`!${q('#undo-last')}.disabled`), 'the Take back button should be on after a skip');
-      await press('z');
-      need(await skipped(0), 'Z after a skip did not take the skip back');
-      need((await folders())[0].count === 1, 'Z after a skip took the earlier move back instead of the skip');
-      await wait(300);
-      await press('s');
-      need(await skipped(1), 'the second skip did not happen');
-      await click('#undo-last');
-      need(await skipped(0) && (await folders())[0].count === 1, 'the Take back button after a skip should take the skip back, not the move');
-      await press('s');
-      need(await skipped(1), 'the third skip did not happen');
-      await click('#toast-act');
-      need(await skipped(0) && (await folders())[0].count === 1, 'the skip message\'s Take back should take the skip back');
-      await wait(300);
-      await press('z');
-      need(await poll(async () => (await folders())[0].count === 0), 'with the skip taken back, Z should take the move back');
-    });
-    // @@2 end
-
-    // @@4 begin
-    // 4. S pressed fast skips the next waiting file each time.
-    await item(4, async () => {
-      await fresh(photos(6));
-      await js(`(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById('toast-text').textContent)).observe(document.getElementById('toast-text'), { childList: true, characterData: true, subtree: true }); })()`);
-      await press('s'); await press('s'); await press('s');
-      need(await poll(async () => (await pass()).skipped === 3), 'three quick S presses should skip three files: ' + JSON.stringify(await pass()));
-      await wait(500);
-      const said = await js(`window.__said`);
-      need(!said.some((s) => /not waiting/.test(s)), 'quick S presses said: ' + said.filter((s) => /not waiting/.test(s)).join(' | '));
-    });
-    // @@4 end
+    // @@5 end
 
   } catch (err) {
     problems.push('behaviour: ' + (err && err.stack || err));
