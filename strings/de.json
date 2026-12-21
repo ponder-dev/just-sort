@@ -229,7 +229,6 @@
   "Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.": "„Diesen Ordner sortieren“ startet darin einen neuen Durchgang mit eigenen Ordnern. Jede Verschiebung wird aufgezeichnet, daher legt „Diese Sortierung rückgängig machen“ jede Datei zurück.",
   "Sorting by date inside your folders": "Innerhalb Ihrer Ordner wird nach Datum sortiert",
   "Sound on or off": "Ton an oder aus",
-  "Space opens it big": "Leertaste zeigt sie groß",
   "Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back": "Leertaste spielt ab oder pausiert · ← → springt 5 Sekunden · 1 bis 9 legt sie trotzdem ab · Esc geht zurück",
   "Start by saying which files to sort.": "Geben Sie zuerst an, welche Dateien sortiert werden sollen.",
   "Start fresh": "Neu beginnen",

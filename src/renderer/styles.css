@@ -60,6 +60,7 @@
 .grid.loading { opacity: .45; }
 
 .tile { position: relative; display: flex; flex-direction: column; min-height: 0; border-radius: var(--radius); padding: 6px; background: var(--panel); border: 2px solid transparent; min-width: 0; cursor: pointer; transition: border-color var(--quick), background var(--quick), opacity var(--quick); }
+.tile:focus-visible, .fold:focus-visible { outline: 2px solid var(--accent-hot); outline-offset: 2px; border-radius: var(--radius); }
 .tile.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .tile.gone { opacity: .28; }
 .tile.playing .pic { box-shadow: 0 0 0 2px var(--accent-hot), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); }

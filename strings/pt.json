@@ -251,7 +251,6 @@
   "Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.": "Organizar esta pasta começa uma nova rodada dentro dela, com pastas próprias. Cada movimento fica registrado, então Desfazer esta organização devolve todos os arquivos.",
   "Sorting by date inside your folders": "Organizando por data dentro das suas pastas",
   "Sound on or off": "Som ligado ou desligado",
-  "Space opens it big": "Espaço abre em tamanho grande",
   "Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back": "Espaço reproduz ou pausa · ← → avança ou volta 5 segundos · 1 a 9 ainda envia · Esc volta",
   "Start by saying which files to sort.": "Comece dizendo quais arquivos organizar.",
   "Start fresh": "Começar do zero",

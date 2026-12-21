@@ -619,6 +619,26 @@ async function startSorting() {
 
 const per = () => settings.get('per') === 9 ? 9 : 3;
 
+/** Where the keyboard is, so a repaint can put it back: a tile by its place, a folder by which it is. */
+function focusMemory() {
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.closest) return null;
+  const tile = a.closest('#stage .tile');
+  if (tile) return { tile: tileList().indexOf(tile) };
+  const fold = a.closest('#shelf .fold');
+  if (fold) return { fold: fold.dataset.folder ? `.fold[data-folder="${fold.dataset.folder}"]` : '#' + fold.id };
+  if (a.id === 'undo-last') return { undo: true };
+  if (a.id === 'toast-act') return { tile: 0 };   // its message is gone once it is pressed
+  return null;
+}
+
+function restoreFocus(kept) {
+  if (!kept) return;
+  if (kept.fold) { const node = document.querySelector(kept.fold); if (node) { node.focus(); return; } kept = { tile: 0 }; }
+  if (kept.undo) { if (!el('undo-last').disabled) { el('undo-last').focus(); return; } kept = { tile: 0 }; }
+  if (kept.tile !== undefined) focusTile(kept.tile < 0 ? 0 : kept.tile);
+}
+
 /** Asks for everything again: where the person is, the folders, the files, and shows the right screen. */
 async function refresh() {
   const token = ++S.token;
@@ -655,10 +675,12 @@ async function refresh() {
   S.items = page.items;
   const here = new Set(S.items.map((i) => i.path));
   for (const p of [...S.sel]) if (!here.has(p)) S.sel.delete(p);
+  const kept = focusMemory();
   paintHeader();
   paintStage();
   paintShelf();
   paintKeys();
+  restoreFocus(kept);
 }
 
 function paintHeader() {
@@ -691,8 +713,29 @@ function paintStage() {
   paintSelection();
 }
 
+/** The tiles on the page, in order. */
+const tileList = () => [...stage.querySelectorAll('.tile')];
+
+/** Puts the keyboard on a tile (one tab stop for the lot: the arrows move between them). */
+function focusTile(index) {
+  const all = tileList();
+  if (!all.length) return;
+  const tile = all[Math.max(0, Math.min(all.length - 1, index))];
+  tile.focus();
+}
+
+/** A control that is a div with role button answers Enter and Space as a click does. */
+function pressable(node, run) {
+  node.addEventListener('keydown', (e) => {
+    if (e.target !== node || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(e); }
+  });
+}
+
 function buildTile(it, i) {
   const tile = h('div', 'tile');
+  tile.setAttribute('role', 'button');
+  tile.tabIndex = i === 0 ? 0 : -1;
   tile.dataset.path = it.path;
   tile.dataset.kind = it.kind;
   tile.draggable = true;
@@ -703,6 +746,20 @@ function buildTile(it, i) {
   tile.addEventListener('click', (e) => {
     if (e.target.closest('button, .scrub')) return;
     pick(i, e);
+    // A click picks. Leaving the keyboard on the tile would turn the next Space into an unpick.
+    if (document.activeElement === tile) tile.blur();
+  });
+  tile.addEventListener('focus', () => { for (const other of tileList()) other.tabIndex = other === tile ? 0 : -1; });
+  tile.addEventListener('keydown', (e) => {
+    if (e.target !== tile || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(i, e); return; }
+    const all = tileList();
+    const first = all[0] && all[0].offsetTop;
+    const across = Math.max(1, all.filter((n) => n.offsetTop === first).length);
+    const to = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - across, ArrowDown: i + across, Home: 0, End: all.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (to >= 0 && to < all.length) focusTile(to);
   });
   tile.addEventListener('dblclick', (e) => {
     if (e.target.closest('button, .scrub')) return;
@@ -765,7 +822,7 @@ function paintKeys() {
   } else {
     bits.push(t('Click to pick, drag onto a folder, or press its number'));
     bits.push(n ? tn(n, '{n} picked: 1 to 9 sends it', '{n} picked: 1 to 9 sends them') : t('1 to 9 sends the first'));
-    bits.push(t('Space opens it big'));
+    bits.push(t('Arrows and Space pick, O opens it big'));
     bits.push(t('S skips'));
     bits.push(t('Z takes the last move back'));
   }
@@ -793,6 +850,7 @@ function paintShelf() {
   sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));
   skip.append(sbody);
   skip.addEventListener('click', () => skipPicked());
+  pressable(skip, () => skipPicked());
   shelf.append(skip);
 
   for (const f of S.folders) {
@@ -809,6 +867,7 @@ function paintShelf() {
     body.append(front);
     fold.append(h('div', 'fold-tab'), body);
     fold.addEventListener('click', () => sendTo(f));
+    pressable(fold, () => sendTo(f));
     fold.addEventListener('dragover', (e) => { if (S.dragging) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; fold.classList.add('hot'); } });
     fold.addEventListener('dragleave', () => fold.classList.remove('hot'));
     fold.addEventListener('drop', (e) => { e.preventDefault(); fold.classList.remove('hot'); S.dragging = false; sendTo(f); });
@@ -826,6 +885,7 @@ function paintShelf() {
   nb.append(existing);
   fresh.append(nb);
   fresh.addEventListener('click', () => typeFolder());
+  pressable(fresh, () => typeFolder());
   shelf.append(fresh);
 
   requestAnimationFrame(() => shelf.classList.toggle('many', shelf.scrollWidth > shelf.clientWidth + 2));
@@ -855,7 +915,7 @@ function typeFolder() {
   const close = () => { S.typing = false; finished = true; paintShelf(); paintKeys(); };
   input.addEventListener('keydown', async (e) => {
     e.stopPropagation();
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); el('new-folder').focus(); }
     if (e.key === 'Enter') {
       e.preventDefault();
       const name = input.value.trim();
@@ -863,11 +923,11 @@ function typeFolder() {
       finished = true;
       const made = await makeFolder(name);
       S.typing = false;
-      if (!made) { paintShelf(); return; }
+      if (!made) { paintShelf(); el('new-folder').focus(); return; }
       await refreshFolders();
       const f = S.folders.find((x) => x.id === made.id) || made;
       // Only files the person picked go in: making a folder moves nothing otherwise.
-      if (S.sel.size && S.items.length) await sendTo(f); else paintShelf();
+      if (S.sel.size && S.items.length) await sendTo(f); else { paintShelf(); el('new-folder').focus(); }
     }
   });
   input.addEventListener('blur', () => { if (!finished) close(); });
@@ -1033,10 +1093,14 @@ async function openBig(it) {
 function closeBig() {
   if (S.mode !== 'big') return;
   stopPlaying();
+  const from = S.big && S.big.it.path;
   S.big = null;
   mode('stage');
   bigBody.replaceChildren();
   paintKeys();
+  // The keyboard goes back to the file that was open, so the person is not left with nothing focused.
+  const tiles = tileList();
+  focusTile(Math.max(0, tiles.findIndex((n) => n.dataset.path === from)));
 }
 
 function bigVideo(b) {
@@ -1553,6 +1617,8 @@ document.addEventListener('keydown', async (e) => {
   if (app.dataset.screen !== 'sort') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (S.busy) return;
+  // Space and Enter on a focused button press that button.
+  if ((k === ' ' || k === 'Enter') && /^(BUTTON|A)$/.test(tag)) return;
   const bigOpen = S.mode === 'big';
   if (k === 'Escape') {
     e.preventDefault();
@@ -1587,10 +1653,17 @@ document.addEventListener('keydown', async (e) => {
     else if (k === '0') { e.preventDefault(); if (S.big && S.big.view) { S.big.fit = 'width'; S.big.zoom = 1; paintZoom(); } }
     return;
   }
-  if (k === ' ') {
+  if (k === ' ' || k === 'o' || k === 'O') {
     e.preventDefault();
-    const it = S.items.find((i) => S.sel.has(i.path)) || S.items[0];
+    // The focused file, else the first picked, else the first.
+    const on = document.activeElement && document.activeElement.closest && document.activeElement.closest('#stage .tile');
+    const it = (on && S.items.find((i) => i.path === on.dataset.path)) || S.items.find((i) => S.sel.has(i.path)) || S.items[0];
     if (it) openBig(it);
+  } else if (/^Arrow(Left|Right|Up|Down)$/.test(k) && S.mode === 'stage') {
+    // Nothing focused yet: the arrows start on the first picked file, else the first.
+    e.preventDefault();
+    const at = S.items.findIndex((i) => S.sel.has(i.path));
+    focusTile(at < 0 ? 0 : at);
   } else if (k === 'a' || k === 'A') {
     e.preventDefault();
     for (const it of S.items) S.sel.add(it.path);

@@ -207,7 +207,6 @@
   "Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.": "「このフォルダを仕分け」は、その中で専用のフォルダを使って新たに仕分けを始めます。移動はすべて記録されるので、「この仕分けを取り消す」ですべてのファイルが元に戻ります。",
   "Sorting by date inside your folders": "フォルダ内を日付で仕分け中",
   "Sound on or off": "サウンドのオン/オフ",
-  "Space opens it big": "Spaceで大きく表示",
   "Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back": "Spaceで再生/一時停止・← →で5秒移動・1〜9でも送れます・Escで戻る",
   "Start by saying which files to sort.": "まず仕分けるファイルを指定してください。",
   "Start fresh": "最初からやり直す",

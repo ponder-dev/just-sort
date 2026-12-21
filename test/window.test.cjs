@@ -402,8 +402,9 @@ async function checkTheWindow(win) {
     need(await modeIs('stage') && await js(`${q('#big-body')}.children.length === 0`), 'Escape did not close the big view');
     // Space opens the picked one; music is a waveform and a play button.
     await click('.tile[data-kind=audio]');
+    await js(`${q('.tile[data-kind=audio]')}.focus()`);   // Escape left the keyboard on the file that was open
     await key(' ');
-    need(await modeIs('big') && await until(`!!${q('#big-body .audbig')}`), 'Space did not open the song big');
+    need(await modeIs('big') && await until(`!!${q('#big-body .audbig')}`), 'Space did not open the song big (focus: ' + await js(`(() => { const a = document.activeElement; return a.tagName + '#' + a.id + '.' + a.className; })()`) + ')');
     need(await until(`${q('#big-body .audbig .aplay')} && ${q('#big-body .audbig .wave i')} !== null`), 'the big song needs a play button and a waveform');
     await snap('06-big-music');
     await click('#big-back');
@@ -855,6 +856,210 @@ async function checkBehaviour(win) {
       await wait(900);   // the move that may follow, and the page repainting
       return made;
     };
+
+    // @@1 begin
+    // 1. Making a folder moves nothing unless a file is picked.
+    await item(1, async () => {
+      const dir = await fresh(photos(4));
+      need(await makeFolder('Dog'), 'New folder did not make the folder');
+      await wait(900);
+      const p = await pass();
+      need(fs.readdirSync(dir).filter((f) => /\.png$/.test(f)).length === 4 && p.waiting === 4, `making a folder with nothing picked moved a file: ${fs.readdirSync(dir).join()} / waiting ${p.waiting}`);
+      need((await folders())[0].count === 0, 'the new folder should be empty when nothing was picked');
+      await js(`${tileAt(0)}.click()`);
+      need(await makeFolder('Cat'), 'a second folder was not made');
+      need(await poll(async () => (await pass()).waiting === 3), 'making a folder with one file picked should take that file');
+    });
+    // @@1 end
+
+    // @@2 begin
+    // 2. Take back undoes the latest action: the skip, not an earlier move.
+    await item(2, async () => {
+      await fresh(photos(5));
+      await js(`${tileAt(0)}.click()`);
+      need(await makeFolder('A'), 'folder A was not made');
+      need(await poll(async () => (await pass()).waiting === 4), 'the first file did not move into A');
+      const skipped = async (k) => poll(async () => (await pass()).skipped === k);
+      await press('s');
+      need(await skipped(1), 'S did not skip');
+      need(await js(`!${q('#undo-last')}.disabled`), 'the Take back button should be on after a skip');
+      await press('z');
+      need(await skipped(0), 'Z after a skip did not take the skip back');
+      need((await folders())[0].count === 1, 'Z after a skip took the earlier move back instead of the skip');
+      await wait(300);
+      await press('s');
+      need(await skipped(1), 'the second skip did not happen');
+      await click('#undo-last');
+      need(await skipped(0) && (await folders())[0].count === 1, 'the Take back button after a skip should take the skip back, not the move');
+      await press('s');
+      need(await skipped(1), 'the third skip did not happen');
+      await click('#toast-act');
+      need(await skipped(0) && (await folders())[0].count === 1, 'the skip message\'s Take back should take the skip back');
+      await wait(300);
+      await press('z');
+      need(await poll(async () => (await folders())[0].count === 0), 'with the skip taken back, Z should take the move back');
+    });
+    // @@2 end
+
+    // @@3 begin
+    // 3. The keyboard reaches every file and every button.
+    await item(3, async () => {
+      const song = path.join(base, 'song.mp3');
+      const made = spawnSync(main.ffmpegPath(), ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=3', song], { encoding: 'utf8' });
+      need(made.status === 0, 'could not make a song: ' + made.stderr);
+      await fresh([['a-song.mp3', fs.readFileSync(song)], ...photos(7)], true);
+      const rovers = await js(`[...document.querySelectorAll('#stage .tile')].map((t) => t.getAttribute('tabindex'))`);
+      need(rovers.every((v) => v !== null) && rovers.filter((v) => v === '0').length === 1, 'every tile should be reachable, with one tab stop: ' + rovers.join());
+      await js(`${tileAt(0)}.focus()`);
+      await press('ArrowRight'); await press('ArrowRight');
+      need(await js(`document.activeElement === ${tileAt(2)}`), 'the right arrow did not move to the next file: ' + await js(active));
+      await press('ArrowLeft');
+      need(await js(`document.activeElement === ${tileAt(1)}`), 'the left arrow did not move back');
+      await press('ArrowDown');
+      need(await js(`document.activeElement === ${tileAt(4)}`), 'the down arrow should move a row down in nine at a time: ' + await js(active));
+      await press('ArrowUp');
+      await press(' ');
+      need(await js(`${tileAt(1)}.classList.contains('sel') && document.getElementById('sorter').dataset.mode === 'stage'`), 'Space on a focused file should pick it, not open the first big');
+      await press('ArrowRight'); await press('Enter');
+      need(await js(`${tileAt(2)}.classList.contains('sel')`), 'Enter on a focused file should pick it');
+      await press(' ');
+      need(await js(`!${tileAt(2)}.classList.contains('sel')`), 'Space on a picked file should unpick it');
+      // Space on a focused button presses that button.
+      await js(`${q('.tile[data-kind=audio] .aplay')}.focus()`);
+      await press(' ');
+      need(await until(`${q('.tile[data-kind=audio]')}.classList.contains('playing')`, 6000) && await modeIs('stage'), 'Space on the play button should play the song, not open anything big');
+      await press(' ');
+      await js(`${q('#new-folder')}.focus()`);
+      await press(' ');
+      need(await until(`!!${q('#new-folder-name')}`), 'Space on the New folder tile should open the name field');
+      await press('Escape');
+      need(await until(`!${q('#new-folder-name')}`) && await js(`${active} === 'new-folder'`), 'Escape from the name field should leave focus on New folder: ' + await js(active));
+      await js(`${q('#new-folder')}.focus()`);
+      await press('Enter');
+      need(await until(`!!${q('#new-folder-name')}`), 'Enter on the New folder tile should open the name field');
+      await cdp.sendCommand('Input.insertText', { text: 'Keys' });
+      await press('Enter');
+      need(await poll(async () => (await folders()).some((f) => f.name === 'Keys')), 'the keyboard could not make a folder');
+      const kid = (await folders())[0].id;
+      // Skip tile, by keyboard.
+      await js(`${q('#skip-tile')}.focus()`);
+      await press(' ');
+      need(await poll(async () => (await pass()).skipped === 1) && await modeIs('stage'), 'Space on the Skip tile should skip: ' + JSON.stringify(await pass()) + ' focus ' + await js(active));
+      need(await js(`${active} === 'skip-tile'`), 'focus should stay on Skip after the skip: ' + await js(active));
+      await js(`${q('#undo-last')}.focus()`);
+      await press(' ');
+      need(await poll(async () => (await pass()).skipped === 0) && await modeIs('stage'), 'Space on the Take back button should take the skip back');
+      // A folder, by keyboard, and focus after the move.
+      const before = (await pass()).waiting;
+      await js(`${q(`.fold[data-folder="${kid}"]`)}.focus()`);
+      await press('Enter');
+      need(await poll(async () => (await pass()).waiting === before - 1), 'Enter on a folder should send the first file into it');
+      await wait(500);
+      need(await js(`${active} === ${JSON.stringify(String(kid))}`), 'focus should stay on the folder after a move: ' + await js(active));
+      need(await js(`document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`), 'the focus should be visible after a move');
+      // A file picked and sent by number: focus lands on a file.
+      await js(`${tileAt(1)}.focus()`);
+      await press(' ');
+      await press('1');
+      await wait(900);
+      need(await js(`!!document.activeElement.closest('#stage .tile')`) , 'focus should land on a file after a move by number: ' + await js(active));
+      // Escape leaves the focus where it was, and visible.
+      await js(`${tileAt(1)}.focus()`);
+      await press(' ');
+      await press('Escape');
+      need(await js(`!${tileAt(1)}.classList.contains('sel') && document.activeElement === ${tileAt(1)} && document.activeElement.matches(':focus-visible')`), 'after Escape the focus should stay on the file: ' + await js(active));
+      // Opening big by keyboard, and Escape back to the file.
+      await press('o');
+      need(await modeIs('big'), 'O should open the focused file big');
+      await press('Escape');
+      need(await modeIs('stage') && await js(`!!document.activeElement.closest('#stage .tile') && document.activeElement.matches(':focus-visible')`), 'after Escape from the big view the focus should be on a file: ' + await js(active));
+    });
+    // @@3 end
+
+    // @@4 begin
+    // 4. S pressed fast skips the next waiting file each time.
+    await item(4, async () => {
+      await fresh(photos(6));
+      await js(`(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById('toast-text').textContent)).observe(document.getElementById('toast-text'), { childList: true, characterData: true, subtree: true }); })()`);
+      await press('s'); await press('s'); await press('s');
+      need(await poll(async () => (await pass()).skipped === 3), 'three quick S presses should skip three files: ' + JSON.stringify(await pass()));
+      await wait(500);
+      const said = await js(`window.__said`);
+      need(!said.some((s) => /not waiting/.test(s)), 'quick S presses said: ' + said.filter((s) => /not waiting/.test(s)).join(' | '));
+    });
+    // @@4 end
+
+    // @@5 begin
+    // 5. A photo opened big is shown at a proper size.
+    await item(5, async () => {
+      // A small picture is the case that went wrong: the view shrank to the picture's own size.
+      const files = [];
+      for (const [name, size] of [['tiny.jpg', '64x48'], ['wide.jpg', '1200x900']]) {
+        const out = path.join(base, name);
+        const made = spawnSync(main.ffmpegPath(), ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=${size}`, '-frames:v', '1', out], { encoding: 'utf8' });
+        need(made.status === 0, 'could not make a photo: ' + made.stderr);
+        files.push([name, fs.readFileSync(out)]);
+      }
+      await fresh(files, true);
+      const [w0, h0] = win.getContentSize();
+      try {
+        for (let at = 0; at < files.length; at++) {
+          await js(`${tileAt(at)}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
+          need(await modeIs('big') && await until(`!!${q('#big-body img')}`), 'the photo did not open big');
+          for (const [w, h] of SIZES) {
+            win.setContentSize(w, h);
+            await wait(400);
+            const m = await js(`(() => { const v = ${q('#zview')}.getBoundingClientRect(); const i = ${q('#big-body img')}.getBoundingClientRect(); const b = ${q('#big-body')}.getBoundingClientRect(); return { vh: v.height, bh: b.height, iw: i.width, ih: i.height, vw: v.width }; })()`);
+            need(m.vh >= m.bh * 0.6 && (m.ih >= m.vh * 0.85 || m.iw >= m.vw * 0.85), `at ${w}x${h} the big photo ${files[at][0]} is a sliver: ${JSON.stringify(m)}`);
+          }
+          await press('Escape');
+          await modeIs('stage');
+        }
+      } finally { win.setContentSize(w0, h0); await wait(300); }
+    });
+    // @@5 end
+
+    // @@6 begin
+    // 6. A picture that cannot be read says so, with its name.
+    await item(6, async () => {
+      await fresh([['p1.png', png(1)], ['broken.png', Buffer.from('this is not a picture')], ['p2.png', png(2)]], true);
+      const note = `(() => { const t = document.querySelector('#stage .tile[data-path$="broken.png"]'); return t ? { img: !!t.querySelector('img'), text: t.querySelector('.pic').textContent } : null; })()`;
+      need(await until(`(() => { const t = ${note}; return t && !t.img; })()`, 6000), 'a broken picture should not leave a broken-image tile: ' + JSON.stringify(await js(note)));
+      const got = await js(note);
+      need(got && /show this one/.test(got.text) && /broken\.png/.test(got.text), 'a broken picture should say it cannot be shown, with its name, in nine at a time: ' + JSON.stringify(got));
+      need(await js(`!!${q('#stage .tile[data-path$="p1.png"] img')}`), 'a good picture should still show');
+    });
+    // @@6 end
+
+    // @@7 begin
+    // 7. The message covers nothing the person needs, at either size.
+    await item(7, async () => {
+      await fresh(photos(4));
+      await js(`${tileAt(0)}.click()`);
+      need(await makeFolder('Toasty'), 'folder for the message check was not made');
+      need(await until(`!${q('#toast')}.hidden`), 'no message after a move');
+      const [w0, h0] = win.getContentSize();
+      try {
+        for (const [w, h] of SIZES) {
+          win.setContentSize(w, h);
+          await wait(400);
+          const hit = await js(`(() => {
+            const t = ${q('#toast')}.getBoundingClientRect();
+            const hits = [];
+            for (const sel of ['#keys', '#undo-last', '#per', '#left-n', '#left-of', '#s-saved', '#meter', '#shelf .fold', '#stage .tile']) {
+              for (const n of document.querySelectorAll(sel)) {
+                const r = n.getBoundingClientRect();
+                if (r.width && r.height && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top) { hits.push(sel); break; }
+              }
+            }
+            const inside = t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight;
+            return { hits, inside };
+          })()`);
+          need(!hit.hits.length && hit.inside, `at ${w}x${h} the move message covers ${hit.hits.join(', ') || 'nothing but is cut off'}`);
+        }
+      } finally { win.setContentSize(w0, h0); await wait(300); }
+    });
+    // @@7 end
 
     // @@8 begin
     // 8. Undo this sort asks first.

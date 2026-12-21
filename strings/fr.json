@@ -251,7 +251,6 @@
   "Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.": "Trier ce dossier lance une nouvelle passe à l'intérieur, avec ses propres dossiers. Chaque déplacement est enregistré, donc Annuler ce tri remet chaque fichier en place.",
   "Sorting by date inside your folders": "Tri par date dans vos dossiers",
   "Sound on or off": "Son activé ou coupé",
-  "Space opens it big": "Espace pour l'agrandir",
   "Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back": "Espace pour lire ou mettre en pause · ← → pour se déplacer de 5 secondes · 1 à 9 pour l'envoyer · Esc pour revenir",
   "Start by saying which files to sort.": "Commencez par indiquer les fichiers à trier.",
   "Start fresh": "Recommencer à zéro",

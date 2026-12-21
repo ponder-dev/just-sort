@@ -250,7 +250,6 @@
   "Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.": "Ordenar esta carpeta empieza una nueva pasada dentro de ella, con sus propias carpetas. Cada movimiento queda registrado, así que Deshacer esta ordenación devuelve cada archivo a su sitio.",
   "Sorting by date inside your folders": "Ordenando por fecha dentro de tus carpetas",
   "Sound on or off": "Activar o desactivar el sonido",
-  "Space opens it big": "Espacio lo abre en grande",
   "Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back": "Espacio reproduce o pausa · ← → mueven 5 segundos · 1 a 9 sigue enviándolo · Esc vuelve",
   "Start by saying which files to sort.": "Empieza indicando qué archivos ordenar.",
   "Start fresh": "Empezar de cero",
