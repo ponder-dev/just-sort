@@ -123,3 +123,27 @@ test('the media scheme answers an empty file, a range, and a range it cannot giv
   const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.cjs'), 'utf8');
   assert.match(main, /guards\.mediaRange\(/);
 });
+
+test('more of what Windows or a Mac would run or open with a handler is shown in its folder, not opened', () => {
+  const more = [
+    'a.chm', 'a.xll', 'a.wsc', 'a.cab', 'a.msu', 'a.diagcab', 'a.rdp', 'a.theme', 'a.themepack',
+    'a.docm', 'a.xlsm', 'a.pptm', 'a.dotm', 'a.xltm', 'a.potm', 'a.xlam', 'a.ppam', 'a.xlsb', 'a.sldm',
+    'a.slk', 'a.iqy', 'a.hlp', 'a.sys', 'a.ocx', 'a.bas', 'a.vb', 'a.ade', 'a.adp', 'a.mde',
+    'a.dylib', 'a.saver', 'a.service', 'a.prefPane', 'a.osax', 'a.xpi', 'x\u202Egpj.CHM', 'a.exe::$DATA', 'a.rdp:Zone.Identifier:$DATA',
+  ];
+  for (const f of more) assert.equal(guards.isRunnable(f), true, `${f} is never opened`);
+  for (const f of ['a.docx', 'a.xlsx', 'a.pptx', 'a.txt:note']) assert.equal(guards.isRunnable(f), false, `${f} is opened`);
+});
+
+test('a file with no extension that the system could run is not opened either', { skip: process.platform === 'win32' }, () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'justsort-guards-'));
+  try {
+    const prog = path.join(dir, 'installer');
+    fs.writeFileSync(prog, '#!/bin/sh\necho hi\n', { mode: 0o755 });
+    fs.chmodSync(prog, 0o755);
+    const plain = path.join(dir, 'README');
+    fs.writeFileSync(plain, 'words');
+    assert.equal(guards.isRunnable(prog), true);
+    assert.equal(guards.isRunnable(plain), false);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

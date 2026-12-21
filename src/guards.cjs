@@ -51,10 +51,28 @@ const RUNNABLE = new RegExp('\\.(' + [
   'app', 'workflow', 'action', 'pkg', 'mpkg', 'dmg', 'scpt', 'scptd', 'terminal', 'webloc', 'inetloc', 'desktop', 'appimage', 'deb', 'rpm', 'apk',
   // disk images, which are mounted when opened
   'iso', 'img', 'vhd', 'vhdx', 'vmdk',
+  // help files and installers that run script, remote-desktop and theme files, add-ins, drivers
+  'chm', 'hlp', 'xll', 'wsc', 'cab', 'msu', 'diagcab', 'rdp', 'theme', 'themepack', 'sys', 'ocx', 'slk', 'iqy', 'bas', 'vb', 'ade', 'adp', 'mde',
+  // Office files that carry macros, and add-ins
+  'docm', 'dotm', 'xlsm', 'xltm', 'xlsb', 'xlam', 'pptm', 'potm', 'ppam', 'ppsm', 'sldm',
+  // Mac plug-ins and browser extensions
+  'dylib', 'saver', 'service', 'prefpane', 'osax', 'xpi',
 ].map((e) => e.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|') + ')$', 'i');
 
 function isRunnable(file) {
-  return RUNNABLE.test(String(file).replace(/[. ]+$/, ''));
+  // A name may carry a Windows data stream (a.exe::$DATA, a.rdp:Zone.Identifier), which still opens the file.
+  const whole = String(file);
+  const cut = Math.max(whole.lastIndexOf('/'), whole.lastIndexOf('\\')) + 1;
+  const name = (whole.slice(0, cut) + whole.slice(cut).replace(/:.*$/, '')).replace(/[. ]+$/, '');
+  if (RUNNABLE.test(name)) return true;
+  // No extension at all, and the system could run it: a program or a script, on a computer that has such a bit.
+  if (process.platform !== 'win32' && !path.extname(name)) {
+    try {
+      const st = fs.statSync(name);
+      if (st.isFile() && (st.mode & 0o111)) return true;
+    } catch { /* not there */ }
+  }
+  return false;
 }
 
 /** Throws `message` while a long job is running; for the calls that change folders or drop the session. */
