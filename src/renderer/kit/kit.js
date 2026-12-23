@@ -1,4 +1,4 @@
-/* PonderDev kit 1.4.3, built from kit/src. Do not edit: run bin/kit-sync. */
+/* PonderDev kit 1.5.1, built from kit/src. Do not edit: run bin/kit-sync. */
 'use strict';
 /* --- icons.js --- */
 /* kit icons: one set, drawn once, used by name in every Just tool (decided
@@ -1474,7 +1474,9 @@
   const t = (s, v) => (Kit.t ? Kit.t(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? String(v[k]) : m)));
 
   // The released tools a hint may point to, by id. A tool joins when it ships.
-  Kit.FAMILY = { justzip: 'Just Zip', justfits: 'Just Fits', justjpeg: 'Just JPEG', justcut: 'Just Cut' };
+  Kit.FAMILY = { justzip: 'Just Zip', justfits: 'Just Fits', justjpeg: 'Just JPEG', justcut: 'Just Cut',
+    justcolor: 'Just Color', justmp3: 'Just MP3', justoverlay: 'Just Overlay', justsound: 'Just Sound',
+    justicons: 'Just Icons', justpeek: 'Just Peek', justshots: 'Just Shots', justsort: 'Just Sort' };
 
   // What kind of thing a file is, from its name alone, the same in every tool.
   const KINDS = {
@@ -1513,4 +1515,4 @@
     };
   };
 })(window.Kit = window.Kit || {});
-window.Kit.VERSION = '1.4.3';
+window.Kit.VERSION = '1.5.1';

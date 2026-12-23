@@ -551,6 +551,8 @@ async function checkTheWindow(win) {
     // And two files added to the pile while it is closed.
     fs.writeFileSync(path.join(pile, 'added-one.txt'), 'new one');
     fs.writeFileSync(path.join(pile, 'added-two.txt'), 'new two');
+    // And an identical copy of one of them, which follows it and is not counted.
+    fs.writeFileSync(path.join(pile, 'added-two copy.txt'), 'new two');
     // Quit and open again: the session in main goes, the saved place stays.
     await js(`window.justsort.sortForget()`);
     await js(`window.justsort.reloadWindow()`);

@@ -3,23 +3,33 @@ name: Build and release
 # Two ways in, and they are not the same thing.
 #
 #   Actions tab, "Run workflow"   builds and tests everything, publishes nothing.
-#   push a v* tag                 the same, and then drafts a release.
+#   push a v* tag                 the same, and then hands the installers over,
+#                                 publishes the release and publishes to npm.
 #
 # Iterate on a branch with the button until it is green. A tag is for
 # releasing, never for debugging: a tag push rebuilds the assets, and replacing
 # an asset resets its download counter to zero with no way to put it back. Just
 # JPEG lost its figures exactly that way.
-#   publishing the drafted release   publishes the command line to npm, as
-#                                     @ponderdev/justsort, through npm trusted
-#                                     publishing: no token is stored anywhere.
 #
-# So each public step is its own act: the tag, then publishing the draft.
+# How the installers travel. Nothing goes through artifact storage, which has a
+# cap that blocks releases. One early job drafts the release for the tag (or
+# finds the draft a first attempt left), every platform uploads its own
+# installers straight to that draft, and the last job checks every expected
+# file is on it, with a size, before publishing it. A draft is invisible to
+# the public, so a run that fails halfway leaves nothing out; run it again and
+# it reuses the draft. A release that is already published is never touched.
+#
+# npm follows in the same run, through npm trusted publishing: no token is
+# stored anywhere. (A release published with the run's own token starts no
+# other workflow, so npm cannot wait for a published event.)
+#
+# ffmpeg is fetched by each build job for its own platform and kept in
+# actions/cache, keyed on the fetch script (which pins it): nothing is carried
+# between jobs as an artifact.
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
-  release:
-    types: [published]
 
 permissions:
   contents: write
@@ -32,61 +42,12 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------
-  # ffmpeg first, and once, because it is a licence gate before it is a
-  # download. scripts/fetch-ffmpeg.mjs refuses any build configured
-  # --enable-nonfree, and exits non-zero when it does, so nothing below it can build against a binary nobody is allowed to
-  # redistribute. An app in the family once shipped one for its whole life
-  # because nothing ever looked.
-  #
-  # It runs on Linux rather than on each platform because the script wants
-  # curl, unzip and tar, and only the Linux runner is certain to have all
-  # three. Each build job then takes only its own platform's binaries.
-  # ---------------------------------------------------------------------
-  ffmpeg:
-    name: Fetch and check ffmpeg
-    if: github.event_name != 'release'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Fetch all four builds and refuse any that is not ours to ship
-        run: npm run fetch-ffmpeg -- --all
-
-      # Split by platform so a mac runner does not pull 300MB of Windows exe.
-      # The mac build is universal, so it needs both darwin arches.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ffmpeg-mac
-          path: vendor/ffmpeg/*-darwin-*
-          if-no-files-found: error
-          retention-days: 1
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ffmpeg-linux
-          path: vendor/ffmpeg/*-linux-*
-          if-no-files-found: error
-          retention-days: 1
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ffmpeg-windows
-          path: vendor/ffmpeg/*-win32-*
-          if-no-files-found: error
-          retention-days: 1
-
-  # ---------------------------------------------------------------------
   # Three platforms, tested and then packaged. Three platforms plus a CLI at
   # launch is the rule, and this is the only place all three are exercised.
   # ---------------------------------------------------------------------
   build:
     name: Build ${{ matrix.name }}
-    needs: ffmpeg
-    if: github.event_name != 'release'
+    needs: draft
     strategy:
       # One platform failing should not hide what the other two would have
       # said. Finding out about mac and Windows in the same run is the point.
@@ -95,6 +56,7 @@ jobs:
         include:
           - os: macos-latest
             name: mac
+            fetch: --mac
             build: npm run dist:mac
             window: npm run test:window
             # dist:mac already runs `npm run icon`; mac is the only platform with
@@ -102,6 +64,7 @@ jobs:
             icon: npm run icon
           - os: ubuntu-latest
             name: linux
+            fetch: --linux
             build: npm run dist:linux
             # A runner has no display and no setuid sandbox helper, so Electron
             # dies at startup without both of these. The switch goes before the
@@ -114,6 +77,7 @@ jobs:
             icon: npm run icon:svg && xvfb-run --auto-servernum npx electron --no-sandbox scripts/icons.cjs
           - os: windows-latest
             name: windows
+            fetch: --win
             build: npm run dist:win
             # The npm scripts start Electron through scripts/electron.cjs,
             # which works on Windows where "env -u" did not.
@@ -122,6 +86,11 @@ jobs:
             icon: npm run icon:svg && npm run icon:raster
 
     runs-on: ${{ matrix.os }}
+
+    env:
+      # What this platform hands over, by glob. justsort.json is only ever made
+      # on Linux, and the glob finds it nowhere else.
+      INSTALLERS: dist/*.dmg dist/*.zip dist/*.exe dist/*.AppImage dist/*.tar.gz dist/justsort.json
 
     steps:
       - uses: actions/checkout@v4
@@ -142,19 +111,17 @@ jobs:
       - name: Fetch the Electron binary, which npm ci does not
         run: npx install-electron
 
-      - uses: actions/download-artifact@v4
+      # ffmpeg is a licence gate before it is a download:
+      # scripts/fetch-ffmpeg.mjs refuses any build configured --enable-nonfree
+      # and exits non-zero when it does. It skips what the cache brought back and
+      # checks that too.
+      - uses: actions/cache@v4
         with:
-          name: ffmpeg-${{ matrix.name }}
           path: vendor/ffmpeg
+          key: ffmpeg-${{ matrix.name }}-${{ hashFiles('scripts/fetch-ffmpeg.mjs') }}
 
-      # An artifact does not carry the executable bit, and a downloaded ffmpeg
-      # that cannot be run looks exactly like a missing one.
-      - name: Make ffmpeg executable again
-        if: runner.os != 'Windows'
-        run: chmod +x vendor/ffmpeg/*
-
-      - name: Check the binaries survived the round trip
-        run: npm run fetch-ffmpeg -- --verify
+      - name: Fetch this platform's ffmpeg and refuse any that is not ours to ship
+        run: npm run fetch-ffmpeg -- ${{ matrix.fetch }}
 
       # Every suite that needs no window: the decisions, the filter graph, the
       # refusals, the command line end to end and the command-line contract.
@@ -163,7 +130,6 @@ jobs:
 
       - name: The window, offscreen
         run: ${{ matrix.window }}
-
 
       # The icon is generated from build/icon.svg on every platform, because the
       # svg is now the only icon artifact in git. Nothing downstream is hand
@@ -176,102 +142,71 @@ jobs:
       - name: Build installers
         run: ${{ matrix.build }}
 
-      # The bug this exists for is live in a sibling tool: one target sets
-      # artifactName and another falls through to electron-builder's default,
-      # which carries ${version}. A versioned filename breaks every download
-      # link on the website the moment a new release goes out, and it does it
-      # quietly, on one file out of five.
-      - name: Refuse a filename carrying the version
-        shell: bash
-        run: |
-          version=$(node -p "require('./package.json').version")
-          echo "version is $version"
-          ls -la dist
-          bad=$(ls dist | grep -F "$version" || true)
-          if [ -n "$bad" ]; then
-            echo "::error::These artifacts carry the version in the filename, which breaks the download links: $bad"
-            exit 1
-          fi
-          echo "no artifact carries the version"
-
       # What the command line says about itself, for the catalogue and the
       # site's specs page. Written once, from Linux, by the tool itself.
       - name: The describe file
         if: matrix.name == 'linux'
         run: node src/cli.cjs --describe > dist/justsort.json
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: justsort-${{ matrix.name }}
-          path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.exe
-            dist/*.AppImage
-            dist/*.tar.gz
-            dist/justsort.json
-          if-no-files-found: error
+      # The tool's own part for the Tool Belt: the packed code and data, no
+      # Electron, no ffmpeg (the belt keeps one of each). Only for the belt.
+      - name: The tool's part, for the Tool Belt
+        run: node scripts/kit/part.cjs ${{ matrix.name }}
+
+      # Always runs, tag or not: no installers, a missing one this platform
+      # always makes, or a name carrying the version (it breaks every download
+      # link on the site) is red on the button too. On a tag it puts the files
+      # straight onto the draft, with no artifact in between; --clobber only
+      # ever replaces the draft's own files, so a rerun is safe.
+      - name: Hand the installers to the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/kit/release.cjs hand-over ${{ matrix.name }} $INSTALLERS
 
   # ---------------------------------------------------------------------
-  # Only a tag gets this far, and even then it drafts rather than publishes.
+  # First, and only for a tag: the draft every platform hands its installers
+  # to. Created once here so three builds never race to create it.
+  # ---------------------------------------------------------------------
+  draft:
+    name: Draft the release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # A draft left by an earlier attempt is reused. A published release is
+      # refused: publishing replaces assets of the same name, GitHub keeps the
+      # download counter on the asset, and a replaced one starts again at zero.
+      # The title and what changed are the signed tag's own message; the
+      # download text is .github/release-notes.md. Not a tag: nothing to do.
+      - name: Create the draft, or reuse it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/kit/release.cjs draft
+
+  # ---------------------------------------------------------------------
+  # Only a tag gets this far, and only when every platform built and handed
+  # over. It checks the draft holds every file it should, then publishes it.
+  # Anything missing and it fails with the draft left unpublished.
   # ---------------------------------------------------------------------
   release:
-    name: Draft the release
+    name: Publish the release
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: justsort-*
-          path: artifacts
+      - uses: actions/checkout@v4
 
-      # Publishing replaces assets of the same name, and GitHub keeps the
-      # download counter on the asset, so replacing one resets its count with
-      # no way to restore it. Refuse rather than quietly do it again.
-      - name: Refuse to republish over an existing release
+      # Every file the last published release had (the site links to those
+      # names) and every installer a platform always makes, uploaded and with
+      # a size. Anything missing and the draft stays a draft.
+      - name: Check every file is on the draft, then publish it
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          count=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
-                    --json assets --jq '.assets | length' 2>/dev/null || echo 0)
-          if [ "${count:-0}" -gt 0 ]; then
-            echo "::error::$tag already has $count assets. Rebuilding would replace them and reset the download counts. Delete the release first if that is genuinely what you want."
-            exit 1
-          fi
-          echo "$tag has no assets yet, safe to publish."
-
-      - name: Publish the installers
-        uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/**/*
-          draft: true
-          generate_release_notes: true
-          body: |
-            Sort: an unlabelled pile of any files, sorted by you into folders you
-            make, a few at a time. Nothing moves until you say, and one click
-            undoes it.
-
-            Download the one for your computer below.
-
-            **Mac** JustSort-mac.dmg, one download for both chips.
-            **Windows** JustSort-windows-setup.exe, or the portable build if you
-            would rather not install anything.
-            **Linux** JustSort-linux-x86_64.AppImage, or the tar.gz.
-            **Command line** `npm install -g @ponderdev/justsort`
-
-            The .zip files are for Just Tool Belt, which installs from them.
-
-            These builds are not code signed, so the first launch needs one
-            extra step. On a Mac, right click the app and choose Open. On
-            Windows, click "More info" then "Run anyway".
-
-            Nothing is written over, and this makes no network connection of
-            any kind.
+        run: node scripts/kit/release.cjs publish
 
   # ---------------------------------------------------------------------
-  # npm, only when a person publishes the drafted release. Trusted
+  # npm, once the release is published. Trusted
   # publishing: GitHub proves to npm which workflow built the package, so no
   # token exists to leak, and npm shows where it came from. npmjs.com has to
   # name this repo and this file (release.yml) as the package's trusted
@@ -279,7 +214,8 @@ jobs:
   # ---------------------------------------------------------------------
   npm:
     name: Publish the command line to npm
-    if: github.event_name == 'release'
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -312,6 +248,15 @@ jobs:
 
       # Trusted publishing (OIDC, id-token: write above): no token anywhere. A
       # token in the environment would win over OIDC and fail, so there is none.
-      # Provenance comes with it.
+      # Only from the tool's own public repo: a mirror or a throwaway repo gets
+      # a dry run. A version npm already has (a rerun) is left alone.
       - name: Publish
-        run: npm publish --access public
+        run: |
+          state=$(node scripts/kit/release.cjs npm-ready)
+          echo "npm: $state"
+          case "$state" in
+            publish) npm publish --access public --provenance ;;
+            dry-run) npm publish --access public --dry-run ;;
+            already) ;;
+            *) exit 1 ;;
+          esac

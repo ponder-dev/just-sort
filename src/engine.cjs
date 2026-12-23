@@ -25,7 +25,7 @@ const { spawnSync } = require('node:child_process');
 
 const plan = require('./plan.js');
 const dates = require('./dates.cjs');
-const { localOnly } = require('./binaries.cjs');
+const { localOnly, program } = require('./binaries.cjs');
 
 /* ----------------------------------------------------------------- basics */
 
@@ -227,7 +227,8 @@ async function findDuplicates(items, options = {}) {
 /* ------------------------------------------------------ near duplicates */
 
 function findFfmpeg(given) {
-  const candidate = given || process.env.JUSTSORT_FFMPEG || 'ffmpeg';
+  const candidate = given || program('ffmpeg');
+  if (!candidate) return null;
   const r = spawnSync(candidate, ['-version'], { encoding: 'utf8', timeout: 5000 });
   return r.status === 0 ? candidate : null;
 }

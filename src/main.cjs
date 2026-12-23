@@ -241,14 +241,10 @@ function serveMedia() {
 // is on the machine: someone who installed this app is owed the build it was
 // tested with. A checkout may use JUSTSORT_FFMPEG or the PATH. Without any, the
 // window still works: a video or a sound is a card that plays.
-function vendorDir() {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, 'ffmpeg')
-    : path.join(__dirname, '..', 'vendor', 'ffmpeg');
-}
+binaries.inApp(app.isPackaged);
 
 function ffmpegPath() {
-  return binaries.resolve('ffmpeg', [vendorDir()], !app.isPackaged);
+  return binaries.forApp('ffmpeg', app.isPackaged);
 }
 
 /* --- wiring ------------------------------------------------------------ */
@@ -750,7 +746,7 @@ function registerHandlers({ argv = process.argv } = {}) {
     let c;
     try { c = place.clean(found.snap, { dataDir: engine.dataDir() }); } catch { return { mode: 'damaged', note: savedPlaceNote() }; }
     let added = 0;
-    try { added = (await engine.createSession({}).newSince(found.snap)).length; } catch { /* nothing new is known */ }
+    try { added = await engine.createSession({}).newToJoin(found.snap); } catch { /* nothing new is known */ }
     return {
       mode: 'offer', sorted: c.sorted, left: c.left + added, total: c.total + added, dropped: c.dropped, droppedNames: c.droppedNames, added,
       names: found.snap.roots.map((r) => path.basename(r)), savedAt: found.snap.savedAt,

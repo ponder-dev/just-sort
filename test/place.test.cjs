@@ -289,6 +289,25 @@ test('files added to the pile since last time join it as waiting, and are counte
   assert.equal(c.pass().waiting, 4);
 });
 
+test('the offer counts only the new files that will join: an identical copy or a file it may not read is not one', async () => {
+  const { dir, dest, dataDir, mk } = setup(3);
+  const a = mk();
+  await a.start([dir], { dest });
+  fx.put(dir, 'fresh.txt', 'FRESH', '2016-01-01T10:00:00');
+  fx.put(dir, 'fresh copy.txt', 'FRESH', '2016-01-01T10:00:00');
+  fx.put(dir, 'locked.txt', 'LOCKED', '2016-01-02T10:00:00');
+  // Windows and root read it anyway, and then it joins like any other.
+  fs.chmodSync(path.join(dir, 'locked.txt'), 0);
+  let readable = true;
+  try { fs.accessSync(path.join(dir, 'locked.txt'), fs.constants.R_OK); } catch { readable = false; }
+  const snap = place.load(dataDir).snap;
+  const said = await mk().newToJoin(snap);
+  const r = await mk().carryOn(snap);
+  assert.equal(r.added, readable ? 2 : 1);
+  assert.equal(said, r.added);
+  fs.chmodSync(path.join(dir, 'locked.txt'), 0o600);
+});
+
 test('a carry on with nothing new, and a pile that cannot be read, adds nothing and does not fail', async () => {
   const { dir, dest, dataDir, mk } = setup(3);
   const a = mk();

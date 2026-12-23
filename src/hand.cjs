@@ -374,7 +374,21 @@ module.exports = function install(engine) {
     }
 
     /** Every ordinary file in the saved pile that the place does not know yet: new since it was saved. Never throws; a pile that cannot be read has nothing new. */
-    async function newSince(saved, { ctl } = {}) {
+    async function newSince(saved, opts) {
+      return (await newFiles(saved, opts)).map((f) => f.path);
+    }
+
+    /**
+     * How many of those would join the pile: identical copies among them count
+     * as one, since a copy follows its original and is not sorted by itself.
+     * This is what the offer to carry on says, so it matches what carryOn adds.
+     */
+    async function newToJoin(saved, opts = {}) {
+      const read = await engine.findDuplicates(await newFiles(saved, opts), { ctl: opts.ctl });
+      return new Set(read.map((i) => (i.sha256 ? `${i.bytes}:${i.sha256}` : i.path))).size;
+    }
+
+    async function newFiles(saved, { ctl } = {}) {
       let snap;
       try { snap = place.validate(saved); } catch { return []; }
       const pile = snap.passes.find((x) => x.kind === 'pile');
@@ -388,7 +402,7 @@ module.exports = function install(engine) {
       const known = place.known(snap, moved);
       let scanned;
       try { scanned = await engine.scan(snap.roots, { dest: snap.plans[pile.plan].dest, ctl }); } catch { return []; }
-      return scanned.files.map((f) => f.path).filter((f) => !known.has(f));
+      return scanned.files.filter((f) => !known.has(f.path));
     }
 
     /**
@@ -928,7 +942,7 @@ module.exports = function install(engine) {
       move: keeps(move), reviewSkipped: keeps(reviewSkipped), parkSkipped: keeps(parkSkipped), sortAgain: keeps(sortAgain),
       datesInside: keeps(datesInsideFolders), setDateInside: keeps(setDateInside),
       undoLast: keeps(undoLast), undoPass: keeps(undoPass), undoAll: keeps(undoAll), summary,
-      snapshot, restore, carryOn, newSince,
+      snapshot, restore, carryOn, newSince, newToJoin,
       get settings() { return state.settings; },
     };
   }

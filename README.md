@@ -6,7 +6,7 @@ vacation, graduation party, wedding. It works on any pile of files: photos,
 videos, music, documents. Sorting by date is an option, off unless you turn it
 on. It all happens on your own machine.
 
-Built with kit 1.4.3, the PonderDev kit.
+Built with kit 1.5.1, the PonderDev kit.
 
 ## The window
 

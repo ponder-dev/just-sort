@@ -1,4 +1,9 @@
-import { icon } from '../../kit/house.mjs';
+// The drawing build/icon.svg came from. It writes the two last candidates, justsort-g8.svg and
+// justsort-g9.svg, into the folder it is run in; g9 is the icon.
+//
+//   node scripts/make-icon-art.mjs
+
+import { icon } from './icon-frame.mjs';
 import { writeFileSync } from 'fs';
 const grad = (id, x1, y1, x2, y2, a, b) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 const STEEL = ['#f2f4f8', '#9aa2b4'], ACC = ['#ffd166', '#f0a93c'];

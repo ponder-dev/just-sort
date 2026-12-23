@@ -108,7 +108,8 @@ module.exports = function install(engine) {
   }
 
   function ffmpegOf(options) {
-    const given = options.ffmpeg || process.env.JUSTSORT_FFMPEG || 'ffmpeg';
+    const given = options.ffmpeg || binaries.program('ffmpeg');
+    if (!given) return Promise.resolve(null);
     return has(given, ['-version']).then((ok) => (ok ? given : null));
   }
 

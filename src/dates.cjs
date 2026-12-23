@@ -18,7 +18,7 @@
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const plan = require('./plan.js');
-const { localOnly } = require('./binaries.cjs');
+const { localOnly, program } = require('./binaries.cjs');
 
 const WINDOW = 2 * 1024 * 1024;
 
@@ -286,14 +286,14 @@ function movieDate(fd, fileSize) {
 
 let probeState = { checked: false, path: null };
 
-/** ffprobe on the PATH (or JUSTSORT_FFPROBE, or the path given), looked for once. */
+/** The path given, or the program binaries.cjs names, looked for once. */
 function findFfprobe(given) {
   if (given) return given;
   if (!probeState.checked) {
     probeState = { checked: true, path: null };
-    const candidate = process.env.JUSTSORT_FFPROBE || 'ffprobe';
-    const r = spawnSync(candidate, ['-version'], { encoding: 'utf8', timeout: 5000 });
-    if (r.status === 0) probeState.path = candidate;
+    const candidate = program('ffprobe');
+    const r = candidate && spawnSync(candidate, ['-version'], { encoding: 'utf8', timeout: 5000 });
+    if (r && r.status === 0) probeState.path = candidate;
   }
   return probeState.path;
 }
