@@ -1,17 +1,17 @@
 {
-  "kit": "1.5.1",
+  "kit": "1.5.2",
   "synced": "2026-12-23",
   "files": {
-    "src/renderer/kit/kit.css": "1b38d24ebfa0489cc2bf039f5db007ab13ab27a896b29a313989f1cbb9e8c1be",
-    "src/renderer/kit/kit.js": "b4923241f2406affe28724ed8a84e6e2bf6de8dd356a909164c2b8039d217131",
-    "src/kit/scan.cjs": "fe8a6f11fe938a9d169c160d0ca621b9f3f93119be4d5c97c3b0de7ac2d70b13",
-    "src/kit/window.cjs": "7eee93ed6728acc1ec9622c41c7a7639c2b631fe17f9f5f17df798d078e9f227",
-    "src/kit/lang.cjs": "a3c995a8739e468bd82a95fba8bc7f0be361c534cb13ca99ee70721f8a79d9c4",
-    "src/kit/desktop.cjs": "9e6494dcc51cc33f143e3b82f5f3d122894fb2ad7bc35ca9d62f98bee64fc7c5",
-    "src/kit/family.cjs": "1c73ec8fc81141a84cf521c2c80cd51c056cc56ed4654fed83128179f41fd1c0",
-    "src/kit/turn.cjs": "e3f3a06142031a616f8da6761688bb122f509518f210e29deb89fc9d46e334bf",
-    "src/kit/binaries.cjs": "2aa4f9e24e29483d0bf488a36f745f097f6ae6856f0125a9006c85445bfafc1d",
-    "scripts/kit/release.cjs": "70732553c484d5a2f2ac42c0ccf11c72ddb85966977cc64ed6e1b263d19983a1",
-    "scripts/kit/part.cjs": "9473537eb90a555ff129e87c591a8172ec22734b6fb51cd91caff4b9b2824f84"
+    "src/renderer/kit/kit.css": "1777a82e5fc107a1227d1fec1009a1b08f81325b8272c42fc608a0487f6d7456",
+    "src/renderer/kit/kit.js": "341c060471cf0f33ccc8b7d6fc47112d22b812a76d00a0898b95140ae265a385",
+    "src/kit/scan.cjs": "f2575e516162f9b6ce6f8b973a80bf223ef0bd82541c495dbf09c782efb481c6",
+    "src/kit/window.cjs": "8b851c1b85a714a1874263c866819874af21b94d248c838e6a4b07e2412ab67f",
+    "src/kit/lang.cjs": "110bcab1b5d56c551b16339e67f764d0f1496689a699fcd88f8fae837cb6fa63",
+    "src/kit/desktop.cjs": "4569f98955a7f65e883c5e1a6edd3959bcb51182096bd2c1d5f6fe2805836ac4",
+    "src/kit/family.cjs": "7c37fad5e826dc9591c17c91d1a449acd2545207f159d04f38c38acdaef20701",
+    "src/kit/turn.cjs": "fffeec4cbc50298aebc3ef5ba8489946064d4bc8e5ae5def3af8b7452e50b3e4",
+    "src/kit/binaries.cjs": "ad42ff99979a116d748db78aab8109435c19d147044b2c29cf38b531298c15c2",
+    "scripts/kit/release.cjs": "45941440d86a8ada5798265816e1600db5d32e404848e21581075f75d857cb20",
+    "scripts/kit/part.cjs": "8dd2dcdd0421a1d517053035417234583b09775e3d5dbd68cbe2c0d013b4d634"
   }
 }

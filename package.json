@@ -1,7 +1,7 @@
 {
   "name": "justsort",
   "productName": "Just Sort",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Sort any pile of files (photos, videos, music, documents) into folders you make: see a few at a time, press a key, done. Dates are an option. Nothing moves until you say, and one click undoes it, on your own machine.",
   "author": {
     "name": "PonderDev",
