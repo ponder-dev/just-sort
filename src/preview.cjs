@@ -46,6 +46,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const binaries = require('./binaries.cjs');
+const { graph } = require('./kit/picture.cjs');
 const { pathToFileURL } = require('node:url');
 
 const plan = require('./plan.js');
@@ -133,7 +134,11 @@ module.exports = function install(engine) {
     if (!ctx.ffmpeg) return false;
     const args = ['-v', 'error', '-y'];
     if (seek !== null) args.push('-ss', String(seek));
-    args.push('-i', file, '-frames:v', '1', '-vf', `scale='min(${size},iw)':-2`, '-q:v', '3', out);
+    const scale = `scale='min(${size},iw)':-2`;
+    // A phone's HEIC is a grid of tiles, which -vf cannot take: those are joined by kit/picture.cjs.
+    const shown = seek === null && /\.hei[cf]$/i.test(file) ? engine.probePicture(file, binaries.program('ffprobe') || 'ffprobe') : null;
+    if (shown && shown.stream.startsWith('g:')) args.push(...shown.input, '-frames:v', '1', '-filter_complex', graph(shown, 0, scale), '-q:v', '3', out);
+    else args.push('-i', file, '-frames:v', '1', '-vf', scale, '-q:v', '3', out);
     const r = await runFfmpeg(ctx.ffmpeg, args, { timeout: 40000 });
     return r.status === 0 && nonEmpty(out);
   }

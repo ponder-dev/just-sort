@@ -168,7 +168,7 @@ test('keep: marks the rest of a look-alike group for the trash, only in the plan
   fs.writeFileSync(f, JSON.stringify(p));
   const r = run(['keep', f, '--group', '1', '--json']);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.result.markedForTrash, 1);
+  assert.equal(r.result.markedForTrash, 2, 'the look-alike, and the identical copy that goes with it');
   const after = JSON.parse(fs.readFileSync(f, 'utf8'));
   assert.equal(after.items.find((i) => i.path === ids[0].path).action, 'trash');
   assert.ok(fs.existsSync(ids[0].path), 'nothing trashed by marking');
@@ -306,4 +306,89 @@ test('--describe and --help say any pile of files, the window sorts by hand, and
   const help = run(['--help']).stdout;
   assert.match(help, /any pile of files \(photos, videos, music, documents\)/);
   assert.match(help, /justsort inside /);
+});
+
+test('what goes to the trash is named and counted, and undo is offered only for a run that moved something', () => {
+  const pile = path.join(root, 'named');
+  fx.put(pile, 'IMG_20190101_000000.txt', 'same');
+  fx.put(pile, 'IMG_20190101_000000 copy.txt', 'same');
+  const made = path.join(root, 'named.json');
+  const p = run(['plan', pile, '--into', path.join(root, 'named-out'), '--duplicates', 'trash', '-o', made]);
+  assert.match(p.stderr, /1 file marked for the trash:\n .*IMG_20190101_000000 copy\.txt/);
+  const dry = run(['apply', made, '--dry-run', '--json']);
+  assert.equal(dry.result.trashed, 1);
+  const done = run(['apply', made]);
+  assert.match(done.stderr, /2 files: 1 into years, 1 to the trash, 0 errors\./);
+  assert.match(done.stderr, /to the trash:\n .*IMG_20190101_000000 copy\.txt/);
+  assert.match(done.stderr, /to undo: justsort undo/);
+  const still = path.join(root, 'still');
+  fx.put(still, 'undated.txt', 'x');
+  const none = run(['sort', still, '--into', path.join(root, 'still-out'), '--auto-only']);
+  assert.doesNotMatch(none.stderr, /to undo/);
+  const dated = path.join(root, 'dated');
+  fx.put(dated, 'IMG_20190101_000000.txt', 'x');
+  assert.match(run(['inside', dated]).stderr, /1 file: 1 sorted by date\./);
+  run(['undo']);
+  const back = run(['undo']);
+  assert.match(back.stderr, /Undoing the sort of \d{4}-\d\d-\d\d \d\d:\d\d:\d\d, from .*named\./);
+});
+
+test('a look-alike and an identical copy that go to the trash are counted as that: dry run, real run and the log alike', () => {
+  const pile = path.join(root, 'both-kinds');
+  fx.put(pile, 'IMG_20190101_000000.jpg', fx.jpeg(null, 'one'));
+  fx.put(pile, 'IMG_20190101_000000 copy.jpg', fx.jpeg(null, 'one'));
+  fx.put(pile, 'IMG_20190101_000001.jpg', fx.jpeg(null, 'nearly one'));
+  const made = path.join(root, 'both-kinds.json');
+  assert.equal(run(['plan', pile, '--into', path.join(root, 'both-kinds-out'), '--duplicates', 'trash', '-o', made]).status, 0);
+  // The look-alike group is written in by hand, as --near would find it, so no ffmpeg is needed.
+  const p = JSON.parse(fs.readFileSync(made, 'utf8'));
+  const [first, other] = p.items.filter((i) => !i.copyOf);
+  for (const i of [first, other]) Object.assign(i, { dhash: '0'.repeat(64), width: 10, height: 10, sharpness: 1 });
+  p.near = [{ id: 1, items: [first.path, other.path], best: first.path, distance: 0 }];
+  fs.writeFileSync(made, JSON.stringify(p));
+  assert.equal(run(['keep', made, '--group', '1']).status, 0);
+  const said = '3 files: 1 into years, 2 to the trash, 0 errors';
+  assert.equal(run(['apply', made, '--dry-run', '--json']).result.summary, said);
+  const done = run(['apply', made, '--json']);
+  assert.equal(done.result.summary, said);
+  const end = fs.readFileSync(done.result.log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)).pop();
+  assert.equal(end.type, 'end');
+  assert.equal(end.summary, said);
+  assert.equal(run(['undo', done.result.log]).status, 0);
+});
+
+test('a sort stopped part way says how much was moved and where the log is', { skip: process.platform === 'win32' }, async () => {
+  const { spawn } = require('node:child_process');
+  const pile = path.join(root, 'many');
+  for (let i = 0; i < 3000; i++) fx.put(pile, `IMG_20190101_000000 ${i}.txt`, String(i));
+  const made = path.join(root, 'many.json');
+  run(['plan', pile, '--into', path.join(root, 'many-out'), '-o', made]);
+  const child = spawn(process.execPath, [CLI, 'apply', made, '--json'], { env });
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  const landed = () => { try { return fs.readdirSync(path.join(root, 'many-out', '2019')).length; } catch { return 0; } };
+  const timer = setInterval(() => { if (landed() > 50) { clearInterval(timer); child.kill('SIGINT'); } }, 2);
+  const code = await new Promise((resolve) => child.on('close', resolve));
+  clearInterval(timer);
+  assert.equal(code, 130);
+  const lines = out.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const result = lines.find((l) => l.type === 'result');
+  assert.equal(result.moved, landed());
+  assert.ok(fs.existsSync(result.log));
+  const said = lines.find((l) => l.type === 'error').message;
+  assert.ok(said.startsWith(`Stopped. ${result.moved.toLocaleString("en-GB")} files were moved.`) && said.includes(result.log), said);
+  assert.equal(lines.find((l) => l.type === 'done').results, 1);
+});
+
+test('a switch written as =false is off, and a word that is neither is refused', () => {
+  const pile = path.join(root, 'switch');
+  fx.put(pile, 'IMG_20190101_000000.txt', 'x');
+  const r = run(['sort', pile, '--into', path.join(root, 'switch-out'), '--auto-only', '--dry-run=false', '--json=true']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout.split('\n')[0]).dryRun, false);
+  assert.equal(run(['logs', '--json=false']).stdout, '');
+  assert.equal(run(['logs', '--help=false']).stdout, '');
+  assert.equal(run(['logs', '--dry-run=maybe']).status, 2);
+  assert.equal(run(['logs', '--quiet=maybe']).status, 2);
+  assert.match(run(['plan', pile, '--into', path.join(root, 'switch-out'), '--keep-best=false']).stderr, /file/, '--keep-best=false does not ask for --near');
 });

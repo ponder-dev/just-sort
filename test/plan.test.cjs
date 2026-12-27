@@ -205,3 +205,18 @@ test('keeping one of a group marks the rest for the trash, and clearing undoes i
   assert.throws(() => plan.keepNear(p, 9), { code: 'bad-plan' });
   assert.throws(() => plan.keepNear(p, 1, '/in/c.jpg'), { code: 'bad-plan' });
 });
+
+test('nothing is marked for the trash that is further from the picture kept than the limit, however a pan joins up', () => {
+  const hex = (bits) => BigInt(`0b${'1'.repeat(bits)}${'0'.repeat(256 - bits)}`).toString(16).padStart(64, '0');
+  // Each frame is 2 bits from the next, and the ends are 6 apart.
+  const items = [0, 2, 4, 6].map((bits, i) => ({ path: `/in/pan${i + 1}.jpg`, name: `pan${i + 1}.jpg`, bytes: i + 1, date: '2019-01-01T00:00:00', source: 'camera', dhash: hex(bits), sharpness: 10 - i, width: 10, height: 10 }));
+  let p = plan.planSort(items, { dest: '/out', nearThreshold: 2 });
+  const farFrom = (kept) => p.items.filter((i) => i.action === 'trash' && plan.hamming(i.dhash, p.items.find((x) => x.path === kept).dhash) > 2).map((i) => i.name);
+  for (const g of p.near) p = plan.keepNear(p, g.id);
+  for (const g of p.near) assert.deepEqual(g.items.filter((path) => p.items.find((i) => i.path === path).action === 'trash' && plan.hamming(p.items.find((i) => i.path === path).dhash, p.items.find((i) => i.path === g.best).dhash) > 2), []);
+  assert.deepEqual(p.items.filter((i) => i.action === 'trash').map((i) => i.name), ['pan2.jpg', 'pan4.jpg']);
+  for (const g of p.near) for (const keep of g.items) {
+    p = plan.keepNear(p, g.id, keep);
+    assert.deepEqual(farFrom(keep).filter((n) => g.items.some((x) => x.endsWith(n))), [], `keeping ${keep}`);
+  }
+});

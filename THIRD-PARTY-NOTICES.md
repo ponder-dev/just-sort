@@ -57,7 +57,7 @@ authoritative answer for your copy:
 ./vendor/ffmpeg/ffmpeg-darwin-arm64 -version
 ```
 
-`scripts/fetch-ffmpeg.mjs` is what downloads them, and it is the complete
+`scripts/kit/fetch-ffmpeg.mjs` is what downloads them, and it is the complete
 record of where they came from: the URLs are in it, every build is pinned to a
 published SHA-256, and the script prints the licence it read out of each binary
 as it installs it.
@@ -70,7 +70,7 @@ here. The desktop app always carries its own copy.
 
 ### The nonfree check
 
-`scripts/fetch-ffmpeg.mjs` refuses any build configured `--enable-nonfree`, or
+`scripts/kit/fetch-ffmpeg.mjs` refuses any build configured `--enable-nonfree`, or
 any build carrying the string `nonfree and unredistributable` that such a build
 prints about itself. A nonfree build combines FFmpeg with code whose terms
 cannot be combined with the GPL, and the result may not be redistributed by
@@ -138,7 +138,7 @@ and Just Sort meets them like this:
    filename and the app uses it instead.
 5. **Relinking the LGPL parts.** Moot for these builds: they are configured
    `--enable-gpl` and are GPL as a whole rather than LGPL.
-6. **Provenance.** `scripts/fetch-ffmpeg.mjs` records exactly where every
+6. **Provenance.** `scripts/kit/fetch-ffmpeg.mjs` records exactly where every
    binary came from, pins what can be pinned to a SHA-256, refuses rather than
    installs on a mismatch, and asks every binary how it was built before
    allowing it to stay.

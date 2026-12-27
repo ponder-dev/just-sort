@@ -1,7 +1,7 @@
 {
   "{count} sorted into {folders}": {
     "where": [
-      "src/renderer/app.js:1421"
+      "src/renderer/app.js:1423"
     ],
     "context": [
       "el('done-title').textContent = t('{count} sorted into {folders}', { count: num(moved), folders: tn(made, 'your {n} folder', 'your {n} folders') });"
@@ -10,7 +10,7 @@
   "{files}, {size}": {
     "where": [
       "src/renderer/app.js:550",
-      "src/renderer/app.js:1755"
+      "src/renderer/app.js:1759"
     ],
     "context": [
       "facts: t('{files}, {size}', { files: tn(r.files, '{n} file', '{n} files'), size: size(r.bytes) }),",
@@ -19,7 +19,7 @@
   },
   "{n} could not be put back.": {
     "where": [
-      "src/renderer/app.js:1057"
+      "src/renderer/app.js:1059"
     ],
     "context": [
       "if (other) bits.push(t('{n} could not be put back.', { n: num(other) }));"
@@ -27,7 +27,7 @@
   },
   "{n} could not go back: something else is in its place|{n} could not go back: something else is in their place": {
     "where": [
-      "src/renderer/app.js:1053"
+      "src/renderer/app.js:1055"
     ],
     "context": [
       "if (r.conflicts) bits.push(tn(r.conflicts, '{n} could not go back: something else is in its place', '{n} could not go back: something else is in their place'));"
@@ -35,17 +35,17 @@
   },
   "{n} duplicate|{n} duplicates": {
     "where": [
-      "src/engine.cjs:550"
+      "src/engine.cjs:563"
     ],
     "context": [
-      "if (copies) parts.push(w.tn(copies, '{n} duplicate', '{n} duplicates'));"
+      "if (result.copiesMoved) parts.push(w.tn(result.copiesMoved, '{n} duplicate', '{n} duplicates'));"
     ]
   },
   "{n} error|{n} errors": {
     "where": [
-      "src/engine.cjs:552",
+      "src/engine.cjs:566",
       "src/hand.cjs:149",
-      "src/hand.cjs:911"
+      "src/hand.cjs:914"
     ],
     "context": [
       "parts.push(w.tn(result.failed, '{n} error', '{n} errors'));",
@@ -55,8 +55,8 @@
   },
   "{n} file could not be moved.|{n} files could not be moved.": {
     "where": [
-      "src/renderer/app.js:1014",
-      "src/renderer/app.js:1449"
+      "src/renderer/app.js:1016",
+      "src/renderer/app.js:1453"
     ],
     "context": [
       "if (r.failed) toast((tn(r.failed, '{n} file could not be moved.', '{n} files could not be moved.') + ' ' + spelled((r.errors && r.errors[0] && (r.errors[0].message || String(r.errors[0]))) || '')).trim(), { bad: true });",
@@ -65,7 +65,7 @@
   },
   "{n} file sorted by date into year folders first.|{n} files sorted by date into year folders first.": {
     "where": [
-      "src/renderer/app.js:1447"
+      "src/renderer/app.js:1449"
     ],
     "context": [
       "if (sum.byDate && (sum.byDate.moved + sum.byDate.copies) && p.depth === 0) addNote(tn(sum.byDate.moved + sum.byDate.copies, '{n} file sorted by date into year folders first.', '{n} files sorted by date into year folders "
@@ -73,7 +73,7 @@
   },
   "{n} file sorted into dated folders inside your folders.|{n} files sorted into dated folders inside your folders.": {
     "where": [
-      "src/renderer/app.js:1397"
+      "src/renderer/app.js:1399"
     ],
     "context": [
       "if (r.moved) datesNote = tn(r.moved, '{n} file sorted into dated folders inside your folders.', '{n} files sorted into dated folders inside your folders.');"
@@ -81,7 +81,7 @@
   },
   "{n} file still in the trash, take it out of it by hand|{n} files still in the trash, take them out of it by hand": {
     "where": [
-      "src/renderer/app.js:1052"
+      "src/renderer/app.js:1054"
     ],
     "context": [
       "if (r.trashLeft) bits.push(tn(r.trashLeft, '{n} file still in the trash, take it out of it by hand', '{n} files still in the trash, take them out of it by hand'));"
@@ -89,31 +89,25 @@
   },
   "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
     "where": [
-      "src/renderer/app.js:1588"
+      "src/renderer/app.js:1592"
     ],
     "context": [
       "carryBox.append(h('p', 'hint', tn(r.dropped, '{n} file was moved or deleted since, so it is left out: {names}.', '{n} files were moved or deleted since, so they are left out: {names}.', { names: list })));"
     ]
   },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-    "where": [
-      "src/renderer/app.js:581"
-    ],
-    "context": [
-      "if (r.excluded) hint.append(document.createTextNode(tn(r.excluded, '{n} hidden or system file is left alone.', '{n} hidden and system files are left alone.')));"
-    ]
-  },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
     "where": [
-      "src/renderer/app.js:984"
+      "src/renderer/app.js:986",
+      "src/renderer/app.js:1452"
     ],
     "context": [
-      "return into + '. ' + tn(r.trashed, '{n} identical copy went to the trash', '{n} identical copies went to the trash');"
+      "return into + '. ' + tn(r.trashed, '{n} identical copy went to the trash', '{n} identical copies went to the trash');",
+      "if (trashed) addNote(tn(trashed, '{n} identical copy went to the trash', '{n} identical copies went to the trash'));"
     ]
   },
   "{n} into {folder}": {
     "where": [
-      "src/renderer/app.js:982"
+      "src/renderer/app.js:984"
     ],
     "context": [
       "const into = t('{n} into {folder}', { n: num(r.moved + r.copiesMoved), folder: r.folder.name });"
@@ -121,7 +115,7 @@
   },
   "{n} into months": {
     "where": [
-      "src/engine.cjs:547"
+      "src/engine.cjs:561"
     ],
     "context": [
       "if (result.byPass.pass1) parts.push(months ? w.t('{n} into months', { n: w.num(result.byPass.pass1) }) : w.t('{n} into years', { n: w.num(result.byPass.pass1) }));"
@@ -129,7 +123,7 @@
   },
   "{n} into years": {
     "where": [
-      "src/engine.cjs:547"
+      "src/engine.cjs:561"
     ],
     "context": [
       "if (result.byPass.pass1) parts.push(months ? w.t('{n} into months', { n: w.num(result.byPass.pass1) }) : w.t('{n} into years', { n: w.num(result.byPass.pass1) }));"
@@ -137,7 +131,7 @@
   },
   "{n} into your buckets": {
     "where": [
-      "src/engine.cjs:548"
+      "src/engine.cjs:562"
     ],
     "context": [
       "if (result.byPass.pass2) parts.push(w.t('{n} into your buckets', { n: w.num(result.byPass.pass2) }));"
@@ -145,7 +139,7 @@
   },
   "{n} into your folders.": {
     "where": [
-      "src/renderer/app.js:1353"
+      "src/renderer/app.js:1355"
     ],
     "context": [
       "document.createTextNode(t('{n} into your folders.', { n: num(where) }) + ' '),"
@@ -154,8 +148,8 @@
   "{n} item|{n} items": {
     "where": [
       "src/renderer/app.js:549",
-      "src/renderer/app.js:1631",
-      "src/renderer/app.js:1754"
+      "src/renderer/app.js:1635",
+      "src/renderer/app.js:1758"
     ],
     "context": [
       "name: r.names.length === 1 ? r.names[0] : tn(r.names.length, '{n} item', '{n} items'),",
@@ -165,7 +159,7 @@
   },
   "{n} left": {
     "where": [
-      "src/renderer/app.js:697"
+      "src/renderer/app.js:699"
     ],
     "context": [
       "el('left-n').textContent = t('{n} left', { n: num(p.waiting) });"
@@ -173,9 +167,9 @@
   },
   "{n} left where it was|{n} left where they were": {
     "where": [
-      "src/engine.cjs:551",
+      "src/engine.cjs:565",
       "src/hand.cjs:148",
-      "src/hand.cjs:910"
+      "src/hand.cjs:913"
     ],
     "context": [
       "if (result.left) parts.push(w.tn(result.left, '{n} left where it was', '{n} left where they were'));",
@@ -185,7 +179,7 @@
   },
   "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
     "where": [
-      "src/renderer/app.js:1638"
+      "src/renderer/app.js:1642"
     ],
     "context": [
       "if (r.added) toast(tn(r.added, '{n} new file joined the pile, waiting to be sorted.', '{n} new files joined the pile, waiting to be sorted.'));"
@@ -194,7 +188,7 @@
   "{n} page|{n} pages": {
     "where": [
       "src/renderer/app.js:353",
-      "src/renderer/app.js:1112"
+      "src/renderer/app.js:1114"
     ],
     "context": [
       "const pages = it.pages > 1 ? tn(it.pages, '{n} page', '{n} pages') : '';",
@@ -203,7 +197,7 @@
   },
   "{n} picked: 1 to 9 sends it|{n} picked: 1 to 9 sends them": {
     "where": [
-      "src/renderer/app.js:834"
+      "src/renderer/app.js:836"
     ],
     "context": [
       "bits.push(n ? tn(n, '{n} picked: 1 to 9 sends it', '{n} picked: 1 to 9 sends them') : t('1 to 9 sends the first'));"
@@ -211,7 +205,7 @@
   },
   "{n} put back|{n} put back": {
     "where": [
-      "src/renderer/app.js:1051"
+      "src/renderer/app.js:1053"
     ],
     "context": [
       "const bits = [tn(r.restored || 0, '{n} put back', '{n} put back')];"
@@ -219,7 +213,7 @@
   },
   "{n} skipped": {
     "where": [
-      "src/hand.cjs:909"
+      "src/hand.cjs:912"
     ],
     "context": [
       "if (skipped) parts.push(w.t('{n} skipped', { n: w.num(skipped) }));"
@@ -227,7 +221,7 @@
   },
   "{n} skipped, left where it was|{n} skipped, left where they were": {
     "where": [
-      "src/renderer/app.js:1423"
+      "src/renderer/app.js:1425"
     ],
     "context": [
       "if (p.skipped) lineBits.push(tn(p.skipped, '{n} skipped, left where it was', '{n} skipped, left where they were'));"
@@ -235,7 +229,7 @@
   },
   "{n} skipped: it stays where it is|{n} skipped: they stay where they are": {
     "where": [
-      "src/renderer/app.js:1042"
+      "src/renderer/app.js:1044"
     ],
     "context": [
       "toast(tn(paths.length, '{n} skipped: it stays where it is', '{n} skipped: they stay where they are'), {"
@@ -243,7 +237,7 @@
   },
   "{n} skipped|{n} skipped": {
     "where": [
-      "src/renderer/app.js:1354"
+      "src/renderer/app.js:1356"
     ],
     "context": [
       "h('b', '', tn(p.skipped, '{n} skipped', '{n} skipped')),"
@@ -252,7 +246,7 @@
   "{n} sorted by date": {
     "where": [
       "src/hand.cjs:147",
-      "src/hand.cjs:907"
+      "src/hand.cjs:910"
     ],
     "context": [
       "if (result.moved) parts.push(w.t('{n} sorted by date', { n: w.num(result.moved) }));",
@@ -261,7 +255,7 @@
   },
   "{n} sorted by you": {
     "where": [
-      "src/hand.cjs:908"
+      "src/hand.cjs:911"
     ],
     "context": [
       "if (handMoved) parts.push(w.t('{n} sorted by you', { n: w.num(handMoved) }));"
@@ -269,7 +263,7 @@
   },
   "{n} waiting": {
     "where": [
-      "src/renderer/app.js:860"
+      "src/renderer/app.js:862"
     ],
     "context": [
       "sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));"
@@ -277,7 +271,7 @@
   },
   "{n} was not there any more|{n} were not there any more": {
     "where": [
-      "src/renderer/app.js:1054"
+      "src/renderer/app.js:1056"
     ],
     "context": [
       "if (r.missing) bits.push(tn(r.missing, '{n} was not there any more', '{n} were not there any more'));"
@@ -301,8 +295,8 @@
   },
   "{name} is a library or app the Mac keeps as one item, such as a Photos library. Just Sort leaves it whole and never sorts files out of it.": {
     "where": [
-      "src/engine.cjs:151",
-      "src/engine.cjs:155"
+      "src/engine.cjs:152",
+      "src/engine.cjs:156"
     ],
     "context": [
       "if (pkg && paths.length === 1) throw failure('nothing-to-sort', say().t('{name} is a library or app the Mac keeps as one item, such as a Photos library. Just Sort leaves it whole and never sorts files out of it.', { name",
@@ -311,7 +305,7 @@
   },
   "{name} is not a Just Sort log.": {
     "where": [
-      "src/engine.cjs:666"
+      "src/engine.cjs:714"
     ],
     "context": [
       "if (state.header.schema !== 'justsort.log/1') throw failure('bad-plan', say().t('{name} is not a Just Sort log.', { name: path.basename(file) }));"
@@ -319,7 +313,7 @@
   },
   "{name} is not a plan: it is not valid JSON.": {
     "where": [
-      "src/engine.cjs:332"
+      "src/engine.cjs:345"
     ],
     "context": [
       "try { parsed = JSON.parse(text); } catch { throw failure('bad-plan', say().t('{name} is not a plan: it is not valid JSON.', { name: path.basename(file) })); }"
@@ -328,7 +322,7 @@
   "{name} is not one of the files being sorted.": {
     "where": [
       "src/hand.cjs:530",
-      "src/main.cjs:811"
+      "src/main.cjs:691"
     ],
     "context": [
       "if (!lists(file)) throw failure('not-waiting', say().t('{name} is not one of the files being sorted.', { name: path.basename(String(file)) }));",
@@ -338,7 +332,7 @@
   "{name} is not there any more.": {
     "where": [
       "src/hand.cjs:676",
-      "src/hand.cjs:764"
+      "src/hand.cjs:767"
     ],
     "context": [
       "if (!isDir(folder.path)) throw failure('no-folder', say().t('{name} is not there any more.', { name: folder.name }));",
@@ -363,7 +357,7 @@
   },
   "{name} is one of your folders now.": {
     "where": [
-      "src/renderer/app.js:972"
+      "src/renderer/app.js:974"
     ],
     "context": [
       "toast(t('{name} is one of your folders now.', { name: added.name }));"
@@ -379,7 +373,7 @@
   },
   "{name}: {sorted} sorted, {left} left, {n} new since last time.": {
     "where": [
-      "src/renderer/app.js:1583"
+      "src/renderer/app.js:1587"
     ],
     "context": [
       "? t('{name}: {sorted} sorted, {left} left, {n} new since last time.', { name: names, sorted: num(r.sorted), left: num(r.left), n: num(r.added) })"
@@ -387,7 +381,7 @@
   },
   "{name}: {sorted} sorted, {left} left.": {
     "where": [
-      "src/renderer/app.js:1584"
+      "src/renderer/app.js:1588"
     ],
     "context": [
       ": t('{name}: {sorted} sorted, {left} left.', { name: names, sorted: num(r.sorted), left: num(r.left) })));"
@@ -395,7 +389,7 @@
   },
   "{names} and {n} more": {
     "where": [
-      "src/renderer/app.js:1587"
+      "src/renderer/app.js:1591"
     ],
     "context": [
       "const list = r.dropped > (r.droppedNames || []).length ? t('{names} and {n} more', { names: shown, n: num(r.dropped - r.droppedNames.length) }) : shown;"
@@ -403,7 +397,7 @@
   },
   "{path} is a file, not a folder.": {
     "where": [
-      "src/engine.cjs:288",
+      "src/engine.cjs:301",
       "src/hand.cjs:573"
     ],
     "context": [
@@ -421,9 +415,9 @@
   },
   "{total}: {parts}": {
     "where": [
-      "src/engine.cjs:553",
+      "src/engine.cjs:567",
       "src/hand.cjs:150",
-      "src/hand.cjs:912"
+      "src/hand.cjs:915"
     ],
     "context": [
       "return w.t('{total}: {parts}', { total: w.tn(total, '{n} file', '{n} files'), parts: parts.join(', ') });",
@@ -441,7 +435,7 @@
   },
   "0 left to review": {
     "where": [
-      "src/renderer/app.js:1424"
+      "src/renderer/app.js:1426"
     ],
     "context": [
       "else lineBits.push(t('0 left to review'));"
@@ -449,7 +443,7 @@
   },
   "1 to 9 sends it · S skips · Esc goes back": {
     "where": [
-      "src/renderer/app.js:826"
+      "src/renderer/app.js:828"
     ],
     "context": [
       ": t('1 to 9 sends it · S skips · Esc goes back');"
@@ -457,7 +451,7 @@
   },
   "1 to 9 sends the first": {
     "where": [
-      "src/renderer/app.js:834"
+      "src/renderer/app.js:836"
     ],
     "context": [
       "bits.push(n ? tn(n, '{n} picked: 1 to 9 sends it', '{n} picked: 1 to 9 sends them') : t('1 to 9 sends the first'));"
@@ -489,7 +483,7 @@
   },
   "A bucket set name is 1 to 60 letters, numbers, spaces, dots, dashes or underscores, starting with a letter or number.": {
     "where": [
-      "src/engine.cjs:799"
+      "src/engine.cjs:853"
     ],
     "context": [
       "throw failure('usage', say().t('A bucket set name is 1 to 60 letters, numbers, spaces, dots, dashes or underscores, starting with a letter or number.'));"
@@ -537,7 +531,7 @@
   },
   "Another program has the file open.": {
     "where": [
-      "src/engine.cjs:78"
+      "src/engine.cjs:79"
     ],
     "context": [
       "if (code === 'EBUSY') return { code: 'read-only', message: say().t('Another program has the file open.') };"
@@ -545,7 +539,7 @@
   },
   "Arrows and Space pick, O opens it big": {
     "where": [
-      "src/renderer/app.js:835"
+      "src/renderer/app.js:837"
     ],
     "context": [
       "bits.push(t('Arrows and Space pick, O opens it big'));"
@@ -561,7 +555,7 @@
   },
   "Back to {name}": {
     "where": [
-      "src/renderer/app.js:1455"
+      "src/renderer/app.js:1459"
     ],
     "context": [
       "up.replaceChildren(icon('undo'), document.createTextNode(t('Back to {name}', { name: parent.label })));"
@@ -577,7 +571,7 @@
   },
   "Bucket {key}: {path} is not a full folder path.": {
     "where": [
-      "src/engine.cjs:821"
+      "src/engine.cjs:875"
     ],
     "context": [
       "if (!path.isAbsolute(buckets[key])) throw failure('usage', say().t('Bucket {key}: {path} is not a full folder path.', { key, path: buckets[key] }));"
@@ -585,7 +579,7 @@
   },
   "Buckets are numbered 1 to 9, not {key}.": {
     "where": [
-      "src/engine.cjs:824"
+      "src/engine.cjs:878"
     ],
     "context": [
       "for (const key of Object.keys(buckets)) if (!plan.BUCKETS.includes(key)) throw failure('usage', say().t('Buckets are numbered 1 to 9, not {key}.', { key }));"
@@ -593,8 +587,8 @@
   },
   "By month": {
     "where": [
-      "src/renderer/app.js:1520",
-      "src/renderer/app.js:1521"
+      "src/renderer/app.js:1524",
+      "src/renderer/app.js:1525"
     ],
     "context": [
       "segment('p-bydate', [['off', t('Off')], ['year', t('By year')], ['month', t('By month')]], 'byDate');",
@@ -603,8 +597,8 @@
   },
   "By year": {
     "where": [
-      "src/renderer/app.js:1520",
-      "src/renderer/app.js:1521"
+      "src/renderer/app.js:1524",
+      "src/renderer/app.js:1525"
     ],
     "context": [
       "segment('p-bydate', [['off', t('Off')], ['year', t('By year')], ['month', t('By month')]], 'byDate');",
@@ -621,7 +615,7 @@
   },
   "Carry on where you left off": {
     "where": [
-      "src/renderer/app.js:1591"
+      "src/renderer/app.js:1595"
     ],
     "context": [
       "const go = button('btn btn-primary btn-tight', t('Carry on where you left off'), () => carryOn());"
@@ -629,7 +623,7 @@
   },
   "changed {date}": {
     "where": [
-      "src/renderer/app.js:1296"
+      "src/renderer/app.js:1298"
     ],
     "context": [
       "if (date) bits.push(t('changed {date}', { date }));"
@@ -645,7 +639,7 @@
   },
   "Choose a folder first.": {
     "where": [
-      "src/main.cjs:914"
+      "src/main.cjs:794"
     ],
     "context": [
       "if (!folder) throw new Error(words.t('Choose a folder first.'));"
@@ -653,7 +647,7 @@
   },
   "Click to pick, drag onto a folder, or press its number": {
     "where": [
-      "src/renderer/app.js:833"
+      "src/renderer/app.js:835"
     ],
     "context": [
       "bits.push(t('Click to pick, drag onto a folder, or press its number'));"
@@ -661,7 +655,7 @@
   },
   "Dates inside folders can be off, by month or by year.": {
     "where": [
-      "src/hand.cjs:820"
+      "src/hand.cjs:823"
     ],
     "context": [
       "if (!DATE_INSIDE.includes(mode)) throw failure('usage', say().t('Dates inside folders can be off, by month or by year.'));"
@@ -693,7 +687,7 @@
   },
   "Dragging {n}: let go on a folder, or press Esc|Dragging {n}: let go on a folder, or press Esc": {
     "where": [
-      "src/renderer/app.js:831"
+      "src/renderer/app.js:833"
     ],
     "context": [
       "bits.push(tn(n, 'Dragging {n}: let go on a folder, or press Esc', 'Dragging {n}: let go on a folder, or press Esc'));"
@@ -701,7 +695,7 @@
   },
   "Drawing the sound needs ffmpeg, and none was found, but it can still be played.": {
     "where": [
-      "src/preview.cjs:507"
+      "src/preview.cjs:512"
     ],
     "context": [
       "if (wave) { base.how = 'waveform'; base.peaks = wave.peaks; base.seconds = wave.seconds; } else base.note = ctx.ffmpeg ? say().t('This sound could not be read, but it can still be played.') : say().t('Drawing the sound n"
@@ -741,7 +735,7 @@
   },
   "Extras to the trash": {
     "where": [
-      "src/renderer/app.js:1523"
+      "src/renderer/app.js:1527"
     ],
     "context": [
       "segs['p-copies'] = Kit.segmented(el('p-copies'), [['follow', t('Kept with the first one')], ['trash', t('Extras to the trash')]], {"
@@ -759,8 +753,8 @@
   },
   "Files are being moved. Wait for them, or stop the move first.": {
     "where": [
-      "src/main.cjs:82",
-      "src/main.cjs:686"
+      "src/main.cjs:81",
+      "src/main.cjs:566"
     ],
     "context": [
       "const beginJob = () => guards.startJob(running, () => engine.control(), words.t('Files are being moved. Wait for them, or stop the move first.'));",
@@ -769,8 +763,8 @@
   },
   "Finding look-alikes needs ffmpeg, and none was found. Install it, or set JUSTSORT_FFMPEG to its path.": {
     "where": [
-      "src/engine.cjs:243",
-      "src/engine.cjs:260"
+      "src/engine.cjs:252",
+      "src/engine.cjs:273"
     ],
     "context": [
       "if (!ffmpeg) throw failure('needs-ffmpeg', say().t('Finding look-alikes needs ffmpeg, and none was found. Install it, or set JUSTSORT_FFMPEG to its path.'));",
@@ -779,7 +773,7 @@
   },
   "Fit width": {
     "where": [
-      "src/renderer/app.js:1192"
+      "src/renderer/app.js:1194"
     ],
     "context": [
       "const width = button('zb wide', t('Fit width'), () => { S.big.fit = 'width'; S.big.zoom = 1; paintZoom(); });"
@@ -803,7 +797,7 @@
   },
   "in “{name}”": {
     "where": [
-      "src/renderer/app.js:1422"
+      "src/renderer/app.js:1424"
     ],
     "context": [
       "const lineBits = [t('in “{name}”', { name: base(p.root || S.dest) })];"
@@ -811,7 +805,7 @@
   },
   "It cannot be moved back: it, or the folder it is in, is locked against changes (a read-only disk, or a file from an old machine). Unlock it and run again.": {
     "where": [
-      "src/engine.cjs:73"
+      "src/engine.cjs:74"
     ],
     "context": [
       "? say().t('It cannot be moved back: it, or the folder it is in, is locked against changes (a read-only disk, or a file from an old machine). Unlock it and run again.')"
@@ -819,7 +813,7 @@
   },
   "It has been changed since it was moved, so it was left where it is.": {
     "where": [
-      "src/engine.cjs:698"
+      "src/engine.cjs:752"
     ],
     "context": [
       "result.errors.push({ path: entry.to, code: 'conflict', message: say().t('It has been changed since it was moved, so it was left where it is.') });"
@@ -827,7 +821,7 @@
   },
   "It is in the trash. Put it back from there by hand.": {
     "where": [
-      "src/engine.cjs:734"
+      "src/engine.cjs:788"
     ],
     "context": [
       "result.errors.push({ path: t.from, code: 'in-trash', message: say().t('It is in the trash. Put it back from there by hand.') });"
@@ -835,7 +829,7 @@
   },
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": {
     "where": [
-      "src/engine.cjs:74"
+      "src/engine.cjs:75"
     ],
     "context": [
       ": say().t('It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.') };"
@@ -843,15 +837,23 @@
   },
   "It is no longer an ordinary file.": {
     "where": [
-      "src/engine.cjs:599"
+      "src/engine.cjs:644"
     ],
     "context": [
       "if (!st.isFile()) throw failure('failed', say().t('It is no longer an ordinary file.'));"
     ]
   },
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": {
+    "where": [
+      "src/engine.cjs:646"
+    ],
+    "context": [
+      "if (!(await mayTrash(item))) throw failure('changed', say().t('It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.'), { sortCode: 'changed' });"
+    ]
+  },
   "Its contents are not what was moved, so it was left where it is.": {
     "where": [
-      "src/engine.cjs:703"
+      "src/engine.cjs:757"
     ],
     "context": [
       "result.errors.push({ path: entry.to, code: 'conflict', message: say().t('Its contents are not what was moved, so it was left where it is.') });"
@@ -867,7 +869,7 @@
   },
   "Kept with the first one": {
     "where": [
-      "src/renderer/app.js:1523"
+      "src/renderer/app.js:1527"
     ],
     "context": [
       "segs['p-copies'] = Kit.segmented(el('p-copies'), [['follow', t('Kept with the first one')], ['trash', t('Extras to the trash')]], {"
@@ -879,6 +881,14 @@
     ],
     "context": [
       "<button type=\"button\" class=\"linky\" id=\"end-leave\" data-t>Leave them and finish</button>"
+    ]
+  },
+  "Left alone: {list}.": {
+    "where": [
+      "src/renderer/app.js:583"
+    ],
+    "context": [
+      "if (why.length) hint.append(document.createTextNode(t('Left alone: {list}.', { list: why.join(', ') })));"
     ]
   },
   "libraries and apps kept as one item": {
@@ -899,7 +909,7 @@
   },
   "Looking inside {name}": {
     "where": [
-      "src/renderer/app.js:1489"
+      "src/renderer/app.js:1493"
     ],
     "context": [
       "const r = await doing(t('Looking inside {name}', { name: folder.name }), () => api.sortAgain(folder.id).catch((err) => ({ error: plainError(err) })));"
@@ -924,8 +934,8 @@
   "Moving the files": {
     "where": [
       "src/renderer/app.js:498",
-      "src/renderer/app.js:1004",
-      "src/renderer/app.js:1374"
+      "src/renderer/app.js:1006",
+      "src/renderer/app.js:1376"
     ],
     "context": [
       "apply: t('Moving the files'),",
@@ -953,7 +963,7 @@
   },
   "Name it": {
     "where": [
-      "src/renderer/app.js:918"
+      "src/renderer/app.js:920"
     ],
     "context": [
       "input.placeholder = t('Name it');"
@@ -961,7 +971,7 @@
   },
   "New folder": {
     "where": [
-      "src/renderer/app.js:892"
+      "src/renderer/app.js:894"
     ],
     "context": [
       "nb.append(icon('plus'), h('span', '', t('New folder')));"
@@ -969,7 +979,7 @@
   },
   "Next page": {
     "where": [
-      "src/renderer/app.js:1217"
+      "src/renderer/app.js:1219"
     ],
     "context": [
       "next.setAttribute('aria-label', t('Next page'));"
@@ -977,7 +987,7 @@
   },
   "No picture of this video could be made, but it can still be played.": {
     "where": [
-      "src/preview.cjs:503"
+      "src/preview.cjs:508"
     ],
     "context": [
       "if (url) { base.how = 'still'; base.url = ctx.toUrl(url); } else base.note = say().t('No picture of this video could be made, but it can still be played.');"
@@ -985,7 +995,7 @@
   },
   "no picture, but it reads as text": {
     "where": [
-      "src/renderer/app.js:1297"
+      "src/renderer/app.js:1299"
     ],
     "context": [
       "bits.push(b.text ? t('no picture, but it reads as text') : t('no preview for this kind'));"
@@ -993,7 +1003,7 @@
   },
   "no preview for this kind": {
     "where": [
-      "src/renderer/app.js:1297"
+      "src/renderer/app.js:1299"
     ],
     "context": [
       "bits.push(b.text ? t('no picture, but it reads as text') : t('no preview for this kind'));"
@@ -1001,7 +1011,7 @@
   },
   "Nothing is picked yet: Space picks the file the keyboard is on, then Enter on a folder sends it": {
     "where": [
-      "src/renderer/app.js:993"
+      "src/renderer/app.js:995"
     ],
     "context": [
       "el('keys').textContent = t('Nothing is picked yet: Space picks the file the keyboard is on, then Enter on a folder sends it');"
@@ -1011,7 +1021,7 @@
     "where": [
       "src/hand.cjs:133",
       "src/hand.cjs:150",
-      "src/hand.cjs:912"
+      "src/hand.cjs:915"
     ],
     "context": [
       "const result = { dryRun: !!options.dryRun, log: null, moved: 0, trashed: 0, copiesMoved: 0, stayed: 0, left: 0, skipped: 0, failed: 0, bytes: 0, errors: [], byPass: { pass1: 0, pass2: 0 }, summary: w.t('nothing moved') }",
@@ -1021,7 +1031,7 @@
   },
   "nothing moves": {
     "where": [
-      "src/renderer/app.js:860"
+      "src/renderer/app.js:862"
     ],
     "context": [
       "sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));"
@@ -1029,8 +1039,8 @@
   },
   "Nothing was skipped.": {
     "where": [
-      "src/hand.cjs:722",
-      "src/hand.cjs:740"
+      "src/hand.cjs:725",
+      "src/hand.cjs:743"
     ],
     "context": [
       "if (!entries.length) throw failure('nothing-skipped', say().t('Nothing was skipped.'));",
@@ -1039,7 +1049,7 @@
   },
   "of {n}": {
     "where": [
-      "src/renderer/app.js:698"
+      "src/renderer/app.js:700"
     ],
     "context": [
       "el('left-of').textContent = t('of {n}', { n: num(p.total) });"
@@ -1047,8 +1057,8 @@
   },
   "Off": {
     "where": [
-      "src/renderer/app.js:1520",
-      "src/renderer/app.js:1521"
+      "src/renderer/app.js:1524",
+      "src/renderer/app.js:1525"
     ],
     "context": [
       "segment('p-bydate', [['off', t('Off')], ['year', t('By year')], ['month', t('By month')]], 'byDate');",
@@ -1057,7 +1067,7 @@
   },
   "Only the first page can be shown on this computer.": {
     "where": [
-      "src/preview.cjs:408"
+      "src/preview.cjs:413"
     ],
     "context": [
       "if (first) { url = first; shown = 1; if (wanted !== 1) base.note = say().t('Only the first page can be shown on this computer.'); }"
@@ -1065,8 +1075,8 @@
   },
   "Open in its own app": {
     "where": [
-      "src/renderer/app.js:1196",
-      "src/renderer/app.js:1308"
+      "src/renderer/app.js:1198",
+      "src/renderer/app.js:1310"
     ],
     "context": [
       "const open = button('zb wide', t('Open in its own app'), () => openOwn(b));",
@@ -1075,7 +1085,7 @@
   },
   "Open the folder": {
     "where": [
-      "src/renderer/app.js:1460"
+      "src/renderer/app.js:1464"
     ],
     "context": [
       "el('done-open').replaceChildren(icon('reveal'), document.createTextNode(t('Open the folder')));"
@@ -1083,7 +1093,7 @@
   },
   "or the extra copies go to the trash": {
     "where": [
-      "src/renderer/app.js:1530"
+      "src/renderer/app.js:1534"
     ],
     "context": [
       "el('p-copies-alt').textContent = t('or the extra copies go to the trash');"
@@ -1091,7 +1101,7 @@
   },
   "or the whole pile into year folders first": {
     "where": [
-      "src/renderer/app.js:1528"
+      "src/renderer/app.js:1532"
     ],
     "context": [
       "el('p-bydate-alt').textContent = t('or the whole pile into year folders first');"
@@ -1099,7 +1109,7 @@
   },
   "or use one you have": {
     "where": [
-      "src/renderer/app.js:893"
+      "src/renderer/app.js:895"
     ],
     "context": [
       "const existing = button('pick-existing', t('or use one you have'), (e) => { e.stopPropagation(); useExisting(); });"
@@ -1117,7 +1127,7 @@
   },
   "Page": {
     "where": [
-      "src/renderer/app.js:1251"
+      "src/renderer/app.js:1253"
     ],
     "context": [
       "g.level.textContent = whole ? t('Page') : `${Math.round(g.zoom * 100)}%`;"
@@ -1125,7 +1135,7 @@
   },
   "Page {n} of {pages}": {
     "where": [
-      "src/renderer/app.js:1255"
+      "src/renderer/app.js:1257"
     ],
     "context": [
       "g.where.textContent = pages && pages > 1 ? t('Page {n} of {pages}', { n: g.page, pages }) : '';"
@@ -1181,7 +1191,7 @@
   },
   "Previous page": {
     "where": [
-      "src/renderer/app.js:1213"
+      "src/renderer/app.js:1215"
     ],
     "context": [
       "prev.setAttribute('aria-label', t('Previous page'));"
@@ -1197,7 +1207,7 @@
   },
   "Put them in a “To review” folder": {
     "where": [
-      "src/renderer/app.js:1358"
+      "src/renderer/app.js:1360"
     ],
     "context": [
       "el('end-park').textContent = t('Put them in a “To review” folder');"
@@ -1206,8 +1216,8 @@
   "Putting the files back": {
     "where": [
       "src/renderer/app.js:499",
-      "src/renderer/app.js:1073",
-      "src/renderer/app.js:1468"
+      "src/renderer/app.js:1075",
+      "src/renderer/app.js:1472"
     ],
     "context": [
       "undo: t('Putting the files back'),",
@@ -1225,7 +1235,7 @@
   },
   "Review the {n} now|Review the {n} now": {
     "where": [
-      "src/renderer/app.js:1357"
+      "src/renderer/app.js:1359"
     ],
     "context": [
       "el('end-review').textContent = tn(p.skipped, 'Review the {n} now', 'Review the {n} now');"
@@ -1233,7 +1243,7 @@
   },
   "S skips": {
     "where": [
-      "src/renderer/app.js:836"
+      "src/renderer/app.js:838"
     ],
     "context": [
       "bits.push(t('S skips'));"
@@ -1249,7 +1259,7 @@
   },
   "Say where the sorted folders should go (--into).": {
     "where": [
-      "src/engine.cjs:286"
+      "src/engine.cjs:299"
     ],
     "context": [
       "if (!dest) throw failure('usage', say().t('Say where the sorted folders should go (--into).'));"
@@ -1265,7 +1275,7 @@
   },
   "Show in folder": {
     "where": [
-      "src/renderer/app.js:1309"
+      "src/renderer/app.js:1311"
     ],
     "context": [
       "const reveal = button('btn btn-ghost', t('Show in folder'), () => api.revealFile(b.path));"
@@ -1273,7 +1283,7 @@
   },
   "Skip": {
     "where": [
-      "src/renderer/app.js:860"
+      "src/renderer/app.js:862"
     ],
     "context": [
       "sbody.append(h('span', 'key', 'S'), h('b', '', t('Skip')), h('span', 'sk-n', skipped ? t('{n} waiting', { n: num(skipped) }) : t('nothing moves')));"
@@ -1289,7 +1299,7 @@
   },
   "Something is already there, so nothing was put over it.": {
     "where": [
-      "src/engine.cjs:470"
+      "src/engine.cjs:483"
     ],
     "context": [
       "if (!numbered) throw failure('conflict', say().t('Something is already there, so nothing was put over it.'), { sortCode: 'conflict' });"
@@ -1297,7 +1307,7 @@
   },
   "Something is now where this file came from, so it was left where it is, and nothing was written over.": {
     "where": [
-      "src/engine.cjs:716"
+      "src/engine.cjs:770"
     ],
     "context": [
       "else result.errors.push({ path: entry.from, code: 'conflict', message: say().t('Something is now where this file came from, so it was left where it is, and nothing was written over.') });"
@@ -1305,7 +1315,7 @@
   },
   "Sort {name} again, inside it": {
     "where": [
-      "src/renderer/app.js:1438"
+      "src/renderer/app.js:1440"
     ],
     "context": [
       "again.setAttribute('aria-label', t('Sort {name} again, inside it', { name: f.name }));"
@@ -1337,7 +1347,7 @@
   },
   "Sort this folder": {
     "where": [
-      "src/renderer/app.js:1437"
+      "src/renderer/app.js:1439"
     ],
     "context": [
       "const again = button('btn btn-ghost btn-tight sort-again', t('Sort this folder'), () => sortInto(f));"
@@ -1345,7 +1355,7 @@
   },
   "Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.": {
     "where": [
-      "src/renderer/app.js:1443"
+      "src/renderer/app.js:1445"
     ],
     "context": [
       "el('done-hint').textContent = t('Sort this folder starts a new pass inside it, with folders of its own. Every move is recorded, so Undo this sort puts every file back.');"
@@ -1353,7 +1363,7 @@
   },
   "Sorting by date inside your folders": {
     "where": [
-      "src/renderer/app.js:1392"
+      "src/renderer/app.js:1394"
     ],
     "context": [
       "const r = await doing(t('Sorting by date inside your folders'), async () => {"
@@ -1369,7 +1379,7 @@
   },
   "Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back": {
     "where": [
-      "src/renderer/app.js:825"
+      "src/renderer/app.js:827"
     ],
     "context": [
       "? t('Space plays or pauses · ← → move 5 seconds · 1 to 9 still sends it · Esc goes back')"
@@ -1378,7 +1388,7 @@
   "Start by saying which files to sort.": {
     "where": [
       "src/hand.cjs:213",
-      "src/main.cjs:689"
+      "src/main.cjs:569"
     ],
     "context": [
       "if (!id) throw failure('usage', say().t('Start by saying which files to sort.'));",
@@ -1387,7 +1397,7 @@
   },
   "Start fresh": {
     "where": [
-      "src/renderer/app.js:1593"
+      "src/renderer/app.js:1597"
     ],
     "context": [
       "const fresh = button('btn btn-ghost btn-tight', t('Start fresh'), () => startFresh());"
@@ -1403,7 +1413,7 @@
   },
   "Starting fresh forgets where you were. Nothing is undone and no file moves.": {
     "where": [
-      "src/renderer/app.js:1596"
+      "src/renderer/app.js:1600"
     ],
     "context": [
       "carryBox.append(act, h('p', 'hint carry-note', t('Starting fresh forgets where you were. Nothing is undone and no file moves.')));"
@@ -1419,7 +1429,7 @@
   },
   "Stopped. What was already moved can be taken back.": {
     "where": [
-      "src/renderer/app.js:1006"
+      "src/renderer/app.js:1008"
     ],
     "context": [
       "if (r.cancelled) { toast(t('Stopped. What was already moved can be taken back.')); await refresh(); return; }"
@@ -1435,8 +1445,8 @@
   },
   "Take back (Z)": {
     "where": [
-      "src/renderer/app.js:1015",
-      "src/renderer/app.js:1043"
+      "src/renderer/app.js:1017",
+      "src/renderer/app.js:1045"
     ],
     "context": [
       "else toast(sentWords(r), { action: { label: t('Take back (Z)'), run: () => undoLast() } });",
@@ -1453,7 +1463,7 @@
   },
   "Taken back.": {
     "where": [
-      "src/renderer/app.js:1068"
+      "src/renderer/app.js:1070"
     ],
     "context": [
       "try { await api.sortUnskip(paths); toast(t('Taken back.')); } catch (err) { /* already back */ }"
@@ -1477,7 +1487,7 @@
   },
   "That disk is read-only, so nothing can be moved off it.": {
     "where": [
-      "src/engine.cjs:76"
+      "src/engine.cjs:77"
     ],
     "context": [
       "if (code === 'EROFS') return { code: 'read-only', message: say().t('That disk is read-only, so nothing can be moved off it.') };"
@@ -1485,7 +1495,7 @@
   },
   "That file is not in the group": {
     "where": [
-      "src/main.cjs:581"
+      "src/main.cjs:461"
     ],
     "context": [
       "if (keep && !group.items.includes(keep)) throw new Error(words.t('That file is not in the group'));"
@@ -1493,7 +1503,7 @@
   },
   "That file is not in the plan": {
     "where": [
-      "src/main.cjs:936"
+      "src/main.cjs:816"
     ],
     "context": [
       "if (!item) throw new Error(words.t('That file is not in the plan'));"
@@ -1501,7 +1511,7 @@
   },
   "That file is not there any more.": {
     "where": [
-      "src/preview.cjs:468"
+      "src/preview.cjs:473"
     ],
     "context": [
       "try { st = fs.statSync(file); } catch { throw Object.assign(new Error(say().t('That file is not there any more.')), { code: 'missing' }); }"
@@ -1533,7 +1543,7 @@
   },
   "That folder was not one you chose, so nothing will be put in it": {
     "where": [
-      "src/main.cjs:918"
+      "src/main.cjs:798"
     ],
     "context": [
       "throw new Error(words.t('That folder was not one you chose, so nothing will be put in it'));"
@@ -1541,7 +1551,7 @@
   },
   "That group is not in the plan": {
     "where": [
-      "src/main.cjs:579"
+      "src/main.cjs:459"
     ],
     "context": [
       "if (!group) throw new Error(words.t('That group is not in the plan'));"
@@ -1549,7 +1559,7 @@
   },
   "That is all of them": {
     "where": [
-      "src/renderer/app.js:1349"
+      "src/renderer/app.js:1351"
     ],
     "context": [
       "el('end-title').textContent = first ? t('That is the whole pile') : t('That is all of them');"
@@ -1565,7 +1575,7 @@
   },
   "That is not an ordinary file.": {
     "where": [
-      "src/preview.cjs:469"
+      "src/preview.cjs:474"
     ],
     "context": [
       "if (!st.isFile()) throw Object.assign(new Error(say().t('That is not an ordinary file.')), { code: 'missing' });"
@@ -1581,7 +1591,7 @@
   },
   "That is not one of the logs this app wrote.": {
     "where": [
-      "src/main.cjs:656"
+      "src/main.cjs:536"
     ],
     "context": [
       "if (!known.includes(String(file))) throw new Error(words.t('That is not one of the logs this app wrote.'));"
@@ -1589,7 +1599,7 @@
   },
   "That is the whole pile": {
     "where": [
-      "src/renderer/app.js:1349"
+      "src/renderer/app.js:1351"
     ],
     "context": [
       "el('end-title').textContent = first ? t('That is the whole pile') : t('That is all of them');"
@@ -1597,7 +1607,7 @@
   },
   "That kind of file is shown in its folder instead of being started.": {
     "where": [
-      "src/renderer/app.js:1320"
+      "src/renderer/app.js:1322"
     ],
     "context": [
       "if (!r.opened) toast(t('That kind of file is shown in its folder instead of being started.'));"
@@ -1605,7 +1615,7 @@
   },
   "That sort has already been undone.": {
     "where": [
-      "src/engine.cjs:667"
+      "src/engine.cjs:715"
     ],
     "context": [
       "if (state.undone) throw failure('nothing-to-undo', say().t('That sort has already been undone.'));"
@@ -1613,7 +1623,7 @@
   },
   "The copy did not match the original, so the original was kept and the copy removed.": {
     "where": [
-      "src/engine.cjs:421"
+      "src/engine.cjs:434"
     ],
     "context": [
       "if (a !== b) throw failure('verify-failed', say().t('The copy did not match the original, so the original was kept and the copy removed.'), { sortCode: 'verify-failed' });"
@@ -1621,7 +1631,7 @@
   },
   "The destination disk is full.": {
     "where": [
-      "src/engine.cjs:77"
+      "src/engine.cjs:78"
     ],
     "context": [
       "if (code === 'ENOSPC') return { code: 'no-space', message: say().t('The destination disk is full.') };"
@@ -1629,7 +1639,7 @@
   },
   "The destination is full, so {n} more file was not tried. It is where it was.|The destination is full, so {n} more files were not tried. They are where they were.": {
     "where": [
-      "src/engine.cjs:631"
+      "src/engine.cjs:679"
     ],
     "context": [
       "result.errors.push({ path: path.dirname(m.to || m.from), code: 'no-space', message: say().tn(untried, 'The destination is full, so {n} more file was not tried. It is where it was.', 'The destination is full, so {n} more "
@@ -1637,10 +1647,12 @@
   },
   "The file is not there any more.": {
     "where": [
-      "src/engine.cjs:70"
+      "src/engine.cjs:71",
+      "src/engine.cjs:747"
     ],
     "context": [
-      "if (code === 'ENOENT') return { code: 'missing', message: say().t('The file is not there any more.') };"
+      "if (code === 'ENOENT') return { code: 'missing', message: say().t('The file is not there any more.') };",
+      "else result.errors.push({ path: entry.to, code: 'missing', message: say().t('The file is not there any more.') });"
     ]
   },
   "The files to sort": {
@@ -1653,7 +1665,7 @@
   },
   "The first lines, because it is text.": {
     "where": [
-      "src/renderer/app.js:1301"
+      "src/renderer/app.js:1303"
     ],
     "context": [
       "body.append(h('p', 'muted sm', t('The first lines, because it is text.')));"
@@ -1661,7 +1673,7 @@
   },
   "The Mac would not put that in the Bin.": {
     "where": [
-      "src/engine.cjs:357"
+      "src/engine.cjs:370"
     ],
     "context": [
       "if (r.status !== 0) throw failure('failed', say().t('The Mac would not put that in the Bin.'));"
@@ -1669,7 +1681,7 @@
   },
   "The new folder's name": {
     "where": [
-      "src/renderer/app.js:919"
+      "src/renderer/app.js:921"
     ],
     "context": [
       "input.setAttribute('aria-label', t('The new folder\\'s name'));"
@@ -1677,7 +1689,7 @@
   },
   "The plan at {path} cannot be read.": {
     "where": [
-      "src/engine.cjs:329"
+      "src/engine.cjs:342"
     ],
     "context": [
       "throw failure(err.code === 'ENOENT' ? 'usage' : 'bad-plan', err.code === 'ENOENT' ? say().t('there is nothing at {path}.', { path: file }) : say().t('The plan at {path} cannot be read.', { path: file }));"
@@ -1685,7 +1697,7 @@
   },
   "There is already a file at {path}, and it was not written over.": {
     "where": [
-      "src/engine.cjs:319"
+      "src/engine.cjs:332"
     ],
     "context": [
       "if (err.code === 'EEXIST') throw failure('exists', say().t('There is already a file at {path}, and it was not written over.', { path: file }));"
@@ -1693,8 +1705,8 @@
   },
   "There is no bucket set called {name}.": {
     "where": [
-      "src/engine.cjs:812",
-      "src/engine.cjs:832"
+      "src/engine.cjs:866",
+      "src/engine.cjs:886"
     ],
     "context": [
       "if (!exists(file)) throw failure('usage', say().t('There is no bucket set called {name}.', { name }));",
@@ -1703,7 +1715,7 @@
   },
   "There is no move to undo.": {
     "where": [
-      "src/hand.cjs:852"
+      "src/hand.cjs:855"
     ],
     "context": [
       "if (!p.batches.length) throw failure('nothing-to-undo', say().t('There is no move to undo.'));"
@@ -1711,7 +1723,7 @@
   },
   "There is no plan to apply.": {
     "where": [
-      "src/main.cjs:613"
+      "src/main.cjs:493"
     ],
     "context": [
       "if (!current) throw new Error(words.t('There is no plan to apply.'));"
@@ -1719,8 +1731,8 @@
   },
   "There is no plan to choose in.": {
     "where": [
-      "src/main.cjs:528",
-      "src/main.cjs:576"
+      "src/main.cjs:408",
+      "src/main.cjs:456"
     ],
     "context": [
       "if (!current) throw new Error(words.t('There is no plan to choose in.'));",
@@ -1729,7 +1741,7 @@
   },
   "There is no plan to look in.": {
     "where": [
-      "src/main.cjs:933"
+      "src/main.cjs:813"
     ],
     "context": [
       "if (!current) throw new Error(words.t('There is no plan to look in.'));"
@@ -1737,7 +1749,7 @@
   },
   "There is no plan to take a choice back in.": {
     "where": [
-      "src/main.cjs:542"
+      "src/main.cjs:422"
     ],
     "context": [
       "if (!current) throw new Error(words.t('There is no plan to take a choice back in.'));"
@@ -1745,7 +1757,7 @@
   },
   "There is no saved place to carry on from.": {
     "where": [
-      "src/main.cjs:760"
+      "src/main.cjs:640"
     ],
     "context": [
       "if (found.state !== 'ok') throw new Error(found.note || words.t('There is no saved place to carry on from.'));"
@@ -1753,7 +1765,7 @@
   },
   "There is no sort to undo.": {
     "where": [
-      "src/engine.cjs:661"
+      "src/engine.cjs:709"
     ],
     "context": [
       "if (!next) throw failure('nothing-to-undo', say().t('There is no sort to undo.'));"
@@ -1761,7 +1773,7 @@
   },
   "There is no trash to use here (gio or trash-put), and nothing is ever deleted outright.": {
     "where": [
-      "src/engine.cjs:370"
+      "src/engine.cjs:383"
     ],
     "context": [
       "throw failure('failed', say().t('There is no trash to use here (gio or trash-put), and nothing is ever deleted outright.'));"
@@ -1769,8 +1781,8 @@
   },
   "there is nothing at {path}.": {
     "where": [
-      "src/engine.cjs:122",
-      "src/engine.cjs:329"
+      "src/engine.cjs:123",
+      "src/engine.cjs:342"
     ],
     "context": [
       "if (named) throw failure('usage', say().t('there is nothing at {path}.', { path: full }));",
@@ -1779,7 +1791,7 @@
   },
   "There is nothing in {name} to sort.": {
     "where": [
-      "src/hand.cjs:767"
+      "src/hand.cjs:770"
     ],
     "context": [
       "if (!scanned.files.length) throw failure('nothing-to-sort', say().t('There is nothing in {name} to sort.', { name: folder.name }));"
@@ -1795,7 +1807,7 @@
   },
   "There is nothing to sort in that: no ordinary files were found.": {
     "where": [
-      "src/engine.cjs:291"
+      "src/engine.cjs:304"
     ],
     "context": [
       "if (!scanned.files.length) throw failure('nothing-to-sort', say().t('There is nothing to sort in that: no ordinary files were found.'));"
@@ -1803,8 +1815,8 @@
   },
   "There is nothing to undo.": {
     "where": [
-      "src/hand.cjs:867",
-      "src/hand.cjs:876"
+      "src/hand.cjs:870",
+      "src/hand.cjs:879"
     ],
     "context": [
       "if (!batches.length) throw failure('nothing-to-undo', say().t('There is nothing to undo.'));",
@@ -1813,7 +1825,7 @@
   },
   "they are still where they were.": {
     "where": [
-      "src/renderer/app.js:1355"
+      "src/renderer/app.js:1357"
     ],
     "context": [
       "document.createTextNode(': ' + t('they are still where they were.')),"
@@ -1821,7 +1833,7 @@
   },
   "This computer has no picture of this kind of document, so only its name and size are shown.": {
     "where": [
-      "src/preview.cjs:517"
+      "src/preview.cjs:522"
     ],
     "context": [
       "if (text) { base.how = 'text'; base.text = text; } else if (kind === 'document') base.note = say().t('This computer has no picture of this kind of document, so only its name and size are shown.');"
@@ -1829,7 +1841,7 @@
   },
   "This computer has no way to draw a PDF here, so only its name and size are shown.": {
     "where": [
-      "src/preview.cjs:416"
+      "src/preview.cjs:421"
     ],
     "context": [
       "base.note = say().t('This computer has no way to draw a PDF here, so only its name and size are shown.');"
@@ -1845,7 +1857,7 @@
   },
   "This file could not be previewed.": {
     "where": [
-      "src/preview.cjs:523"
+      "src/preview.cjs:528"
     ],
     "context": [
       "base.note = say().t('This file could not be previewed.');"
@@ -1853,7 +1865,7 @@
   },
   "This kind of picture cannot be drawn on this computer.": {
     "where": [
-      "src/preview.cjs:498"
+      "src/preview.cjs:503"
     ],
     "context": [
       "if (url) { base.how = 'image'; base.url = ctx.toUrl(url); } else base.note = say().t('This kind of picture cannot be drawn on this computer.');"
@@ -1871,7 +1883,7 @@
   },
   "This sound could not be read, but it can still be played.": {
     "where": [
-      "src/preview.cjs:507"
+      "src/preview.cjs:512"
     ],
     "context": [
       "if (wave) { base.how = 'waveform'; base.peaks = wave.peaks; base.seconds = wave.seconds; } else base.note = ctx.ffmpeg ? say().t('This sound could not be read, but it can still be played.') : say().t('Drawing the sound n"
@@ -1879,7 +1891,7 @@
   },
   "To review": {
     "where": [
-      "src/hand.cjs:716"
+      "src/hand.cjs:719"
     ],
     "context": [
       "const TO_REVIEW = () => say().t('To review');"
@@ -1887,7 +1899,7 @@
   },
   "Type a name, then Enter makes the folder, and moves any files you picked into it · Esc leaves it": {
     "where": [
-      "src/renderer/app.js:948"
+      "src/renderer/app.js:950"
     ],
     "context": [
       "line.textContent = t('Type a name, then Enter makes the folder, and moves any files you picked into it · Esc leaves it');"
@@ -1895,7 +1907,7 @@
   },
   "Undo this sort": {
     "where": [
-      "src/renderer/app.js:1458"
+      "src/renderer/app.js:1462"
     ],
     "context": [
       "el('done-undo').replaceChildren(icon('undo'), document.createTextNode(t('Undo this sort')));"
@@ -1919,7 +1931,7 @@
   },
   "Use this folder": {
     "where": [
-      "src/main.cjs:436"
+      "src/main.cjs:315"
     ],
     "context": [
       "buttonLabel: words.t('Use this folder'),"
@@ -1935,7 +1947,7 @@
   },
   "Wedding/2019-06, once you have sorted": {
     "where": [
-      "src/renderer/app.js:1529"
+      "src/renderer/app.js:1533"
     ],
     "context": [
       "el('p-inside-alt').textContent = t('Wedding/2019-06, once you have sorted');"
@@ -1943,7 +1955,7 @@
   },
   "What did not go back stays on the list: clear what is in the way, then undo again.": {
     "where": [
-      "src/renderer/app.js:1058"
+      "src/renderer/app.js:1060"
     ],
     "context": [
       "if (r.kept) bits.push(t('What did not go back stays on the list: clear what is in the way, then undo again.'));"
@@ -1951,7 +1963,7 @@
   },
   "What should be sorted (a folder, or several files)": {
     "where": [
-      "src/main.cjs:408"
+      "src/main.cjs:287"
     ],
     "context": [
       "title: words.t('What should be sorted (a folder, or several files)'),"
@@ -1967,7 +1979,7 @@
   },
   "Where should the sorted folders go": {
     "where": [
-      "src/main.cjs:435"
+      "src/main.cjs:314"
     ],
     "context": [
       "title: what === 'bucket' ? words.t('Which folder should this bucket put files in') : words.t('Where should the sorted folders go'),"
@@ -1991,7 +2003,7 @@
   },
   "Which folder should be sorted (several at once is fine)": {
     "where": [
-      "src/main.cjs:422"
+      "src/main.cjs:301"
     ],
     "context": [
       "title: words.t('Which folder should be sorted (several at once is fine)'),"
@@ -1999,7 +2011,7 @@
   },
   "Which folder should this bucket put files in": {
     "where": [
-      "src/main.cjs:435"
+      "src/main.cjs:314"
     ],
     "context": [
       "title: what === 'bucket' ? words.t('Which folder should this bucket put files in') : words.t('Where should the sorted folders go'),"
@@ -2007,7 +2019,7 @@
   },
   "Whole page": {
     "where": [
-      "src/renderer/app.js:1193"
+      "src/renderer/app.js:1195"
     ],
     "context": [
       "const whole = button('zb wide', t('Whole page'), () => { S.big.fit = 'page'; S.big.zoom = 1; paintZoom(); });"
@@ -2015,7 +2027,7 @@
   },
   "Windows would not put that in the Recycle Bin.": {
     "where": [
-      "src/engine.cjs:363"
+      "src/engine.cjs:376"
     ],
     "context": [
       "if (r.status !== 0) throw failure('failed', say().t('Windows would not put that in the Recycle Bin.'));"
@@ -2031,7 +2043,7 @@
   },
   "your {n} folder|your {n} folders": {
     "where": [
-      "src/renderer/app.js:1421"
+      "src/renderer/app.js:1423"
     ],
     "context": [
       "el('done-title').textContent = t('{count} sorted into {folders}', { count: num(moved), folders: tn(made, 'your {n} folder', 'your {n} folders') });"
@@ -2055,8 +2067,8 @@
   },
   "Your saved place could not be read, so it was left out. Start sorting again.": {
     "where": [
-      "src/main.cjs:893",
-      "src/renderer/app.js:1578"
+      "src/main.cjs:773",
+      "src/renderer/app.js:1582"
     ],
     "context": [
       "const savedPlaceNote = () => words.t('Your saved place could not be read, so it was left out. Start sorting again.');",
@@ -2065,7 +2077,7 @@
   },
   "Z takes the last move back": {
     "where": [
-      "src/renderer/app.js:837"
+      "src/renderer/app.js:839"
     ],
     "context": [
       "bits.push(t('Z takes the last move back'));"
@@ -2073,7 +2085,7 @@
   },
   "Zoom in": {
     "where": [
-      "src/renderer/app.js:1191"
+      "src/renderer/app.js:1193"
     ],
     "context": [
       "into.setAttribute('aria-label', t('Zoom in'));"
@@ -2081,7 +2093,7 @@
   },
   "Zoom out": {
     "where": [
-      "src/renderer/app.js:1188"
+      "src/renderer/app.js:1190"
     ],
     "context": [
       "out.setAttribute('aria-label', t('Zoom out'));"

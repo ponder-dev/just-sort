@@ -3,8 +3,8 @@
 /*
  * The wiring, and nothing else.
  *
- * Lifecycle, window options, the licences window, reveal, open-site, the media
- * scheme, and then Just Sort's own handlers at the bottom. Everything this app
+ * Lifecycle, window options, reveal, open-site, the media scheme's answers, and
+ * then Just Sort's own handlers at the bottom. Everything this app
  * decides is in src/plan.js and everything it does is in src/engine.cjs,
  * neither of which knows Electron exists, so src/cli.cjs is a wrapper rather
  * than a second implementation and the two cannot drift apart.
@@ -21,13 +21,13 @@
  * arguments.
  */
 
-const { app, BrowserWindow, screen, ipcMain, dialog, shell, protocol, session, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, nativeImage } = require('electron');
 // The frame: a dark title bar of the app's own on Windows and Linux, the traffic lights on a Mac.
-const { frame, dress } = require('./kit/window.cjs');
+const { frame, dress, fitToScreen, openLicences } = require('./kit/window.cjs');
+// The one scheme the page may read chosen files through, and the set of those files.
+const { chosenFiles } = require('./kit/chosen.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
-const fsp = require('node:fs/promises');
-const { Readable } = require('node:stream');
 
 const planLib = require('./plan.js');
 const engine = require('./engine.cjs');
@@ -70,7 +70,6 @@ const APP_VERSION = (() => {
 // filtered to nothing, so every Open window here starts in the folder of the
 // last file chosen (from a dialog or a drop), else Documents.
 let lastOpenDir = null;
-let licenceWindow = null;
 
 /*
  * The one long job that can be running, so that cancelling it needs no handle
@@ -101,34 +100,11 @@ function send(channel, payload) {
 /* --- serving the files to the page ------------------------------------- */
 
 /*
- * The page is loaded from disk and has to show what the person using the app
- * picked, so something has to bridge the two. The tempting shortcut is
- * webSecurity: false, which lets any page read any file and is not a shortcut,
- * it is turning the wall off. Instead there is one scheme, and it serves
- * exactly the files that were chosen in the file dialog or dropped on the
- * window.
- *
- * The allowlist is the whole point. A protocol handler that will stream any
- * absolute path is a file read primitive dressed up as a convenience, so this
- * one resolves symlinks at both ends and refuses anything it was not handed.
- */
-const MEDIA_SCHEME = 'justsort-media';
-const allowed = new Set();
-
-// Registered before the app is ready, which is the only time this can happen.
-// standard so relative URLs and origins behave, secure so the page is not
-// downgraded to mixed content, supportFetchAPI and stream so a <video> or an
-// <audio> can ask for byte ranges and seek.
-protocol.registerSchemesAsPrivileged([{
-  scheme: MEDIA_SCHEME,
-  privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
-}]);
-
-/*
  * The scheme serves only what is granted: a file of the pile the person
  * picked, or a picture the engine made of one (see sort-files). The window
  * test shows it refusing any other absolute path.
  */
+const MEDIA_SCHEME = 'justsort-media';
 const MEDIA_TYPES = {
   '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp',
@@ -137,19 +113,8 @@ const MEDIA_TYPES = {
   '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.wav': 'audio/wav', '.flac': 'audio/flac',
   '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.aif': 'audio/aiff', '.aiff': 'audio/aiff',
 };
-
-/** Add picked files to the set the media scheme will serve. */
-function allowMedia(paths) {
-  for (const p of paths) {
-    try {
-      allowed.add(fs.realpathSync(path.resolve(p)));
-    } catch (err) {
-      // A file that cannot be resolved cannot be served either, so there is
-      // nothing to record and nothing to report here.
-    }
-  }
-  return paths;
-}
+// Made here, as main loads: a scheme can only be registered before the app is ready.
+const { allowed, allowMedia, admit, mediaUrl, serveMedia } = chosenFiles({ scheme: MEDIA_SCHEME, types: MEDIA_TYPES, words });
 
 /** Throws unless every path came out of the file dialog or a drop. */
 function requireAllowed(paths) {
@@ -172,66 +137,9 @@ function requireAllowed(paths) {
  * the same permission. Returns the paths that resolved on disk.
  */
 function admitPaths(paths) {
-  const list = (Array.isArray(paths) ? paths : [paths]).filter((p) => typeof p === 'string');
-  allowMedia(list);
-  const admitted = list.filter((p) => {
-    try { return allowed.has(fs.realpathSync(path.resolve(p))); } catch (err) { return false; }
-  });
+  const admitted = admit(paths);
   if (admitted.length) lastOpenDir = path.dirname(admitted[0]);
   return admitted;
-}
-
-function mediaUrl(file) {
-  // Kept in the query rather than the path because a standard scheme
-  // normalises its path, and a Windows path or one containing ".." must
-  // survive the round trip byte for byte.
-  return `${MEDIA_SCHEME}://file/?p=${encodeURIComponent(file)}`;
-}
-
-/**
- * Answers the media scheme, with byte ranges, so a long file can be scrubbed.
- * Called once the app is ready. Exported so the window test registers the
- * same handler the app uses rather than a stand-in written to pass.
- */
-function serveMedia() {
-  // Nothing in this app wants a camera, a microphone, a notification or a
-  // location, so no request for one can be genuine.
-  session.defaultSession.setPermissionRequestHandler((_wc, _perm, done) => done(false));
-
-  protocol.handle(MEDIA_SCHEME, async (request) => {
-    const asked = new URL(request.url).searchParams.get('p');
-    if (!asked) return new Response('No file asked for', { status: 400 });
-
-    let file;
-    try {
-      file = fs.realpathSync(path.resolve(asked));
-    } catch (err) {
-      return new Response('Not found', { status: 404 });
-    }
-    if (!allowed.has(file)) return new Response('Not yours to read', { status: 403 });
-
-    const stat = await fsp.stat(file);
-    const type = MEDIA_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-
-    // Chromium asks for ranges as soon as anyone drags a playhead, and a
-    // handler that answers 200 with the whole file every time makes scrubbing
-    // a long file feel broken.
-    const got = guards.mediaRange(stat.size, request.headers.get('range'));
-    if (got.status === 416) {
-      return new Response('Range not satisfiable', { status: 416, headers: { 'Content-Range': got.contentRange } });
-    }
-    const headers = {
-      'Content-Type': type,
-      'Content-Length': String(got.length),
-      'Accept-Ranges': 'bytes',
-      // Local files only, so there is nowhere for this to be cached to.
-      'Cache-Control': 'no-store',
-    };
-    if (got.status === 206) headers['Content-Range'] = got.contentRange;
-    // An empty file has nothing to stream (a stream that ends before it starts throws).
-    if (got.empty) return new Response(null, { status: 200, headers });
-    return new Response(Readable.toWeb(fs.createReadStream(file, { start: got.start, end: got.end })), { status: got.status, headers });
-  });
 }
 
 /* --- ffmpeg ------------------------------------------------------------ */
@@ -272,20 +180,6 @@ const WINDOW_OPTIONS = {
     additionalArguments: ['--app-version=' + APP_VERSION],
   },
 };
-
-// A laptop at 1366x768 has about 728 pixels of height left for a window once
-// the taskbar (or the menu bar and Dock) is taken off, and a window opened
-// taller than that put the bottom of the screen, the main button included,
-// out of reach under the taskbar. So the window, and its minimum, are fitted
-// to the work area of the screen it opens on.
-function fitToScreen(opts) {
-  const area = screen.getPrimaryDisplay().workAreaSize;
-  const fit = { ...opts };
-  for (const [key, side] of [['width', 'width'], ['height', 'height'], ['minWidth', 'width'], ['minHeight', 'height']]) {
-    if (typeof fit[key] === 'number') fit[key] = Math.min(fit[key], area[side]);
-  }
-  return fit;
-}
 
 // The engine draws previews; this gives it the two things only the app has:
 // the media scheme (so the page can load a picture or play a file) and the
@@ -362,7 +256,7 @@ function registerHandlers({ argv = process.argv } = {}) {
 
   // Dropping a file is the same act of choosing as picking one, so it grants
   // the same permission. The paths can only have come from webUtils in the
-  // preload, and allowMedia drops anything that does not resolve on disk.
+  // preload, and admit drops anything that does not resolve on disk.
   ipcMain.handle('admit-dropped', async (_e, paths) => admitPaths(paths));
 
   ipcMain.handle('reveal', (_e, file) => shell.showItemInFolder(path.resolve(String(file))));
@@ -373,22 +267,7 @@ function registerHandlers({ argv = process.argv } = {}) {
   // is written here.
   ipcMain.handle('open-site', () => shell.openExternal('https://ponderdev.com'));
 
-  // The GPL wants its notices readable by whoever has the app, not just by
-  // whoever finds the repo, so they open in a local window of their own. Also
-  // a local file, also no network.
-  ipcMain.handle('open-licences', () => {
-    if (licenceWindow && !licenceWindow.isDestroyed()) return licenceWindow.focus();
-    licenceWindow = new BrowserWindow({
-      width: 720,
-      height: 680,
-      title: words.t('Licences and credits'),
-      ...frame(),
-      webPreferences: { contextIsolation: true, nodeIntegration: false },
-    });
-    dress(licenceWindow);
-    licenceWindow.setMenuBarVisibility(false);
-    licenceWindow.loadFile(path.join(__dirname, 'renderer', 'licenses.html'));
-  });
+  ipcMain.handle('open-licences', () => openLicences(path.join(__dirname, 'renderer', 'licenses.html'), words.t('Licences and credits')));
 
   /* --- Just Sort's own handlers --------------------------------------- */
 
@@ -452,7 +331,8 @@ function registerHandlers({ argv = process.argv } = {}) {
     running = beginJob();
     try {
       const scanned = await engine.scan(list, { ctl: running, onProgress: (p) => send('progress', p) });
-      if (!scanned.files.length && !scanned.excluded.length) {
+      // Nothing but what is left alone is nothing to sort, as on the command line.
+      if (!scanned.files.length) {
         return { mode: 'empty', names: list.map((p) => path.basename(p)) };
       }
       // In a flow the folders go inside the flow's folder, whatever the pile is called.

@@ -60,7 +60,7 @@ test('each build fetches its own ffmpeg and keeps it in the cache', () => {
   const b = job('build');
   assert.match(b, /actions\/cache@v4/);
   assert.match(b, /path: vendor\/ffmpeg/);
-  assert.match(b, /key: ffmpeg-\$\{\{ matrix\.name \}\}-\$\{\{ hashFiles\('scripts\/fetch-ffmpeg\.mjs'\) \}\}/);
+  assert.match(b, /key: ffmpeg-\$\{\{ matrix\.name \}\}-\$\{\{ hashFiles\('scripts\/kit\/fetch-ffmpeg\.mjs'\) \}\}/);
   assert.match(b, /npm run fetch-ffmpeg -- \$\{\{ matrix\.fetch \}\}/);
   assert.ok(b.indexOf('npm run fetch-ffmpeg') < b.indexOf('npm test'), 'ffmpeg is there before the tests');
   assert.doesNotMatch(code, /^  ffmpeg:$/m);

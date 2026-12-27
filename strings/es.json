@@ -2,8 +2,8 @@
   "_about": {
     "language": "Spanish (neutral, for Spain and Latin America)",
     "machine": true,
-    "date": "2026-12-20",
-    "run": 123,
+    "date": "2026-12-26",
+    "run": 161,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -49,11 +49,6 @@
     "one": "Desde entonces se ha movido o eliminado {n} archivo, así que queda fuera: {names}.",
     "many": "Desde entonces se han movido o eliminado {n} archivos, así que quedan fuera: {names}.",
     "other": "Desde entonces se han movido o eliminado {n} archivos, así que quedan fuera: {names}."
-  },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-    "one": "{n} archivo oculto o del sistema se deja tal cual.",
-    "many": "{n} archivos ocultos y del sistema se dejan tal cual.",
-    "other": "{n} archivos ocultos y del sistema se dejan tal cual."
   },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
     "one": "{n} copia idéntica se movió a la papelera",
@@ -195,10 +190,12 @@
   "It is in the trash. Put it back from there by hand.": "Está en la papelera. Recupéralo de ahí a mano.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Está bloqueado contra cambios, o lo está su carpeta (un disco de solo lectura, o un archivo de un equipo antiguo). Desbloquéalo y vuelve a ejecutarlo.",
   "It is no longer an ordinary file.": "Ya no es un archivo normal.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Este archivo, o el que se iba a conservar en su lugar, ha cambiado o ya no está desde que se hizo el plan, así que se ha dejado donde estaba.",
   "Its contents are not what was moved, so it was left where it is.": "Su contenido no es el que se movió, así que se ha dejado donde está.",
   "Keep the sort": "Conservar la ordenación",
   "Kept with the first one": "Se guardan con la primera",
   "Leave them and finish": "Dejarlos y terminar",
+  "Left alone: {list}.": "Sin tocar: {list}.",
   "libraries and apps kept as one item": "bibliotecas y apps que se tratan como un solo elemento",
   "links": "enlaces",
   "Looking inside {name}": "Mirando dentro de {name}",

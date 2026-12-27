@@ -2,8 +2,8 @@
   "_about": {
     "language": "German",
     "machine": true,
-    "date": "2026-12-20",
-    "run": 123,
+    "date": "2026-12-26",
+    "run": 161,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -41,10 +41,6 @@
   "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
     "one": "{n} Datei wurde inzwischen verschoben oder gelöscht und wird daher ausgelassen: {names}.",
     "other": "{n} Dateien wurden inzwischen verschoben oder gelöscht und werden daher ausgelassen: {names}."
-  },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-    "one": "{n} versteckte oder Systemdatei bleibt unberührt.",
-    "other": "{n} versteckte und Systemdateien bleiben unberührt."
   },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
     "one": "{n} identische Kopie wurde in den Papierkorb gelegt",
@@ -174,10 +170,12 @@
   "It is in the trash. Put it back from there by hand.": "Die Datei liegt im Papierkorb. Legen Sie sie von dort von Hand zurück.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Es ist gegen Änderungen geschützt, oder sein Ordner ist es (ein schreibgeschütztes Laufwerk oder eine Datei von einem alten Rechner). Hebe den Schutz auf und starte erneut.",
   "It is no longer an ordinary file.": "Es ist keine normale Datei mehr.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Diese Datei oder die, die an ihrer Stelle behalten werden soll, wurde seit dem Erstellen des Plans geändert oder ist nicht mehr da. Sie wurde daher nicht verschoben.",
   "Its contents are not what was moved, so it was left where it is.": "Der Inhalt entspricht nicht dem Verschobenen, daher wurde die Datei an ihrem Ort belassen.",
   "Keep the sort": "Sortierung behalten",
   "Kept with the first one": "Bei der ersten behalten",
   "Leave them and finish": "Liegen lassen und abschließen",
+  "Left alone: {list}.": "Nicht angetastet: {list}.",
   "libraries and apps kept as one item": "Mediatheken und Apps, die als ein Objekt gelten",
   "links": "Links",
   "Looking inside {name}": "{name} wird durchsucht",

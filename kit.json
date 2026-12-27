@@ -1,0 +1,7 @@
+{
+  "main": ["chosen", "family", "binaries", "picture", "options"],
+  "page": ["segmented", "notes", "dialog", "utility"],
+  "scripts": ["ensure-icon.cjs", "make-licenses.mjs", "fetch-ffmpeg.mjs"],
+  "ffmpeg": {"needs": []},
+  "licences": {"doc": true}
+}

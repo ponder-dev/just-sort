@@ -1,10 +1,10 @@
-#!/usr/bin/env node
+/* PonderDev kit 1.9.0, built from kit/src. Do not edit: run bin/kit-sync. */
 'use strict';
 
 /*
  * Runs Electron with ELECTRON_RUN_AS_NODE taken out of the environment.
  *
- *   node scripts/electron.cjs test/window.test.cjs
+ *   node scripts/kit/electron.cjs test/window.test.cjs
  *
  * With that variable set (an editor's terminal, the tool belt), Electron runs
  * as plain node and has no window to open, so the window test and the icon

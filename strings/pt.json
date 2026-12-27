@@ -2,8 +2,8 @@
   "_about": {
     "language": "Portuguese (Brazil)",
     "machine": true,
-    "date": "2026-12-20",
-    "run": 123,
+    "date": "2026-12-26",
+    "run": 161,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -49,11 +49,6 @@
     "one": "{n} arquivo foi movido ou excluído desde então e ficou de fora: {names}.",
     "many": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}.",
     "other": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}."
-  },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-    "one": "{n} arquivo oculto ou de sistema fica de fora.",
-    "many": "{n} arquivos ocultos e de sistema ficam de fora.",
-    "other": "{n} arquivos ocultos e de sistema ficam de fora."
   },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
     "one": "{n} cópia idêntica foi para a lixeira",
@@ -196,10 +191,12 @@
   "It is in the trash. Put it back from there by hand.": "Está na lixeira. Restaure-o de lá manualmente.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Está protegido contra alterações, ou a pasta onde está também (um disco somente leitura, ou um arquivo de uma máquina antiga). Desbloqueie e execute de novo.",
   "It is no longer an ordinary file.": "Não é mais um arquivo comum.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Este arquivo, ou o que ficaria no lugar dele, mudou ou sumiu desde que o plano foi feito, então foi deixado onde está.",
   "Its contents are not what was moved, so it was left where it is.": "O conteúdo não é o que foi movido, então ficou onde está.",
   "Keep the sort": "Manter a organização",
   "Kept with the first one": "Ficam com a primeira",
   "Leave them and finish": "Deixar como estão e concluir",
+  "Left alone: {list}.": "Sem alteração: {list}.",
   "libraries and apps kept as one item": "bibliotecas e apps tratados como um único item",
   "links": "links",
   "Looking inside {name}": "Olhando dentro de {name}",

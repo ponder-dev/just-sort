@@ -26,6 +26,7 @@ const { spawnSync } = require('node:child_process');
 const plan = require('./plan.js');
 const dates = require('./dates.cjs');
 const { localOnly, program } = require('./binaries.cjs');
+const { picture, graph } = require('./kit/picture.cjs');
 
 /* ----------------------------------------------------------------- basics */
 
@@ -233,6 +234,14 @@ function findFfmpeg(given) {
   return r.status === 0 ? candidate : null;
 }
 
+/** A picture as it is shown: every tile of a phone's HEIC, turned as its tag says (kit/picture.cjs). Null if unreadable. */
+function probePicture(file, ffprobe) {
+  const ask = (more) => spawnSync(path.isAbsolute(ffprobe) && !exists(ffprobe) ? 'ffprobe' : ffprobe, localOnly(['-v', 'error', '-print_format', 'json', '-show_streams', ...more, file]), { encoding: 'utf8', timeout: 30000, maxBuffer: 1 << 25 });
+  let probe = ask(['-show_stream_groups']);
+  if (probe.status !== 0) probe = ask([]); // an ffprobe older than 7.0 knows no tile grids
+  try { return probe.status === 0 ? picture(file, JSON.parse(probe.stdout)) : null; } catch { return null; }
+}
+
 /**
  * Width, height, sharpness and the 16x16 difference hash of one picture, read
  * through ffmpeg (the family's bundled build, or JUSTSORT_FFMPEG, or the PATH).
@@ -242,15 +251,19 @@ function analyseImage(file, options = {}) {
   const ffmpeg = options.ffmpeg || findFfmpeg();
   if (!ffmpeg) throw failure('needs-ffmpeg', say().t('Finding look-alikes needs ffmpeg, and none was found. Install it, or set JUSTSORT_FFMPEG to its path.'));
   const ffprobe = options.ffprobe || path.join(path.dirname(ffmpeg), process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe');
-  const probe = spawnSync(path.isAbsolute(ffprobe) && !exists(ffprobe) ? 'ffprobe' : ffprobe, localOnly(['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file]), { encoding: 'utf8', timeout: 30000 });
-  const [w, h] = String(probe.stdout || '').trim().split(',').map(Number);
-  if (probe.status !== 0 || !w || !h) return null;
+  const shown = probePicture(file, ffprobe);
+  if (!shown || !shown.width || !shown.height) return null;
+  const { width: w, height: h } = shown;
   const width = 256;
   const height = Math.max(8, Math.round((256 * h) / w));
-  const r = spawnSync(ffmpeg, localOnly(['-v', 'error', '-noautorotate', '-i', file, '-frames:v', '1', '-vf', `scale=${width}:${height}:flags=area,format=gray`, '-f', 'rawvideo', '-']), { maxBuffer: width * height + 4096, timeout: 60000 });
-  if (r.status !== 0 || !r.stdout || r.stdout.length < width * height) return null;
-  const gray = r.stdout;
-  return { width: w, height: h, sharpness: plan.sharpnessOf(gray, width, height), dhash: plan.dhash(gray, width, height) };
+  // One run, two pictures one above the other: in gray for the hash, and in colour below it.
+  const fit = `scale=${width}:${height}:flags=area`;
+  const both = `split[g][c];[g]${fit},format=gray,format=rgb24[top];[c]${fit},format=rgb24[low];[top][low]vstack`;
+  const size = width * height * 3;
+  const r = spawnSync(ffmpeg, localOnly(['-v', 'error', ...shown.input, '-filter_complex', graph(shown, 0, both), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']), { maxBuffer: size * 2 + 4096, timeout: 60000 });
+  if (r.status !== 0 || !r.stdout || r.stdout.length < size * 2) return null;
+  const gray = r.stdout.subarray(0, size).filter((v, i) => i % 3 === 0);
+  return { width: w, height: h, sharpness: plan.sharpnessOf(gray, width, height), dhash: plan.dhash(gray, width, height), ...plan.lookOf(r.stdout.subarray(size, size * 2), gray, width, height) };
 }
 
 /** Adds width, height, sharpness and dhash to every picture (exact copies are skipped: they follow their first). */
@@ -539,6 +552,7 @@ function listLogs(options = {}) {
 // Files up to this size are hashed as they are moved, so undo can check their contents, not only size and time.
 const SMALL = 32 * 1024 * 1024;
 
+// What went to the trash is counted as that: it may be a look-alike, not a duplicate. Plain English: no window shows it.
 function summary(result, thePlan) {
   const w = say();
   const total = thePlan ? thePlan.items.length : result.moved + result.copiesMoved + result.trashed + result.left + result.failed;
@@ -546,8 +560,8 @@ function summary(result, thePlan) {
   const months = thePlan && thePlan.by === 'month';
   if (result.byPass.pass1) parts.push(months ? w.t('{n} into months', { n: w.num(result.byPass.pass1) }) : w.t('{n} into years', { n: w.num(result.byPass.pass1) }));
   if (result.byPass.pass2) parts.push(w.t('{n} into your buckets', { n: w.num(result.byPass.pass2) }));
-  const copies = result.copiesMoved + result.trashed;
-  if (copies) parts.push(w.tn(copies, '{n} duplicate', '{n} duplicates'));
+  if (result.copiesMoved) parts.push(w.tn(result.copiesMoved, '{n} duplicate', '{n} duplicates'));
+  if (result.trashed) parts.push(`${result.trashed} to the trash`);
   if (result.left) parts.push(w.tn(result.left, '{n} left where it was', '{n} left where they were'));
   parts.push(w.tn(result.failed, '{n} error', '{n} errors'));
   return w.t('{total}: {parts}', { total: w.tn(total, '{n} file', '{n} files'), parts: parts.join(', ') });
@@ -563,7 +577,7 @@ async function applyPlan(thePlan, options = {}) {
     dryRun, log: null, moved: 0, trashed: 0, copiesMoved: 0, stayed: 0,
     left: resolved.items.filter((i) => i.action === 'leave').length,
     skipped: resolved.items.filter((i) => i.pass === 2 && i.choice && i.choice.skip).length,
-    failed: 0, bytes: 0, errors: [], byPass: { pass1: 0, pass2: 0 },
+    failed: 0, bytes: 0, errors: [], byPass: { pass1: 0, pass2: 0 }, trashedFiles: [],
   };
 
   if (dryRun) {
@@ -571,7 +585,7 @@ async function applyPlan(thePlan, options = {}) {
     for (const m of list) {
       const item = itemByPath.get(m.from);
       if (m.action === 'move') { if (m.copyOf) result.copiesMoved++; else { result.moved++; result.byPass[item.pass === 2 ? 'pass2' : 'pass1']++; } result.bytes += m.bytes; }
-      else if (m.action === 'trash') result.trashed++;
+      else if (m.action === 'trash') { result.trashed++; result.trashedFiles.push(m.from); }
       else if (m.action === 'stay') result.stayed++;
     }
     result.summary = summary(result, resolved);
@@ -588,6 +602,37 @@ async function applyPlan(thePlan, options = {}) {
   const noted = new Set();
   let cancelled = false;
 
+  // A plan can be old by now. Nothing is trashed unless it is still what the plan saw, and so is what stays in its place.
+  const nowAt = new Map();
+  const asPlanned = async (item, at) => {
+    let st;
+    try { st = fs.lstatSync(at); } catch { return false; }
+    if (!st.isFile() || st.size !== item.bytes) return false;
+    if (item.sha256) return (await hashFile(at, ctl)) === item.sha256;
+    return !item.mtimeMs || Math.abs(st.mtimeMs - item.mtimeMs) <= 2500;
+  };
+  const keptFor = (item) => {
+    if (item.copyOf) { const first = itemByPath.get(item.copyOf); return !first ? [] : first.action === 'trash' ? keptFor(first) : [first]; }
+    const group = item.reject && (resolved.near || []).find((g) => g.id === item.nearGroup);
+    return group ? group.items.map((p) => itemByPath.get(p)).filter((i) => i && i.action !== 'trash' && !(plan.hamming(i.dhash, item.dhash) > resolved.nearThreshold)) : [];
+  };
+  // Asked once for each file, before it goes: what belongs to a photo is trashed only if the photo may be.
+  const verdicts = new Map();
+  const mayTrash = async (item) => {
+    if (!verdicts.has(item.path)) {
+      const owner = item.with && itemByPath.get(item.with);
+      let may = await asPlanned(item, item.path);
+      if (may && owner) may = await mayTrash(owner);
+      else if (may) {
+        const kept = keptFor(item);
+        may = !kept.length;
+        for (const k of kept) if (!may) may = await asPlanned(k, nowAt.get(k.path) || k.path);
+      }
+      verdicts.set(item.path, may);
+    }
+    return verdicts.get(item.path);
+  };
+
   let n = 0;
   for (const m of list) {
     if (ctl && ctl.cancelled) { cancelled = true; break; }
@@ -598,20 +643,23 @@ async function applyPlan(thePlan, options = {}) {
       try { st = fs.lstatSync(m.from); } catch (err) { throw err; }
       if (!st.isFile()) throw failure('failed', say().t('It is no longer an ordinary file.'));
       if (m.action === 'trash') {
+        if (!(await mayTrash(item))) throw failure('changed', say().t('It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.'), { sortCode: 'changed' });
         appendLog(log, { type: 'intent', from: m.from });
         const trashedTo = await trash(m.from);
         appendLog(log, { type: 'trash', from: m.from, bytes: st.size, mtimeMs: st.mtimeMs, sha256: item.sha256 || null, trashedTo: trashedTo || null });
         result.trashed++;
+        result.trashedFiles.push(m.from);
         continue;
       }
       const toDir = path.dirname(m.to);
       for (const d of makeDirs(toDir)) { if (!made.has(d)) { made.add(d); appendLog(log, { type: 'mkdir', path: d }); } }
       const dirAt = path.dirname(m.from);
       if (!noted.has(dirAt)) { noted.add(dirAt); try { appendLog(log, { type: 'dirtime', path: dirAt, mtimeMs: fs.statSync(dirAt).mtimeMs }); } catch { /* best effort */ } }
-      let known = item.sha256 || null;
+      let known = st.size === item.bytes && Math.abs(st.mtimeMs - item.mtimeMs) < 1 ? item.sha256 || null : null;
       if (!known && st.size <= SMALL) known = await hashFile(m.from, ctl);
       appendLog(log, { type: 'intent', from: m.from, to: m.to });
       const placed = await placeFile(m.from, toDir, path.basename(m.to), { numbered: true, ctl });
+      nowAt.set(m.from, placed.to);
       appendLog(log, { type: 'move', from: m.from, to: placed.to, bytes: st.size, mtimeMs: st.mtimeMs, sha256: placed.sha256 || known, how: placed.how });
       result.bytes += st.size;
       if (m.copyOf) result.copiesMoved++;
@@ -676,7 +724,7 @@ async function undo(logFile, options = {}) {
     }
   }
   const trashEntries = state.trashed;
-  const result = { log: file, restored: 0, missing: 0, conflicts: 0, trashLeft: 0, foldersRemoved: 0, errors: [] };
+  const result = { log: file, at: state.header.at || null, roots: (state.header.plan || {}).roots || [], restored: 0, missing: 0, conflicts: 0, trashLeft: 0, foldersRemoved: 0, errors: [] };
   // A folder renamed after files went into it is written to the log as a rename, so the files are still found.
   const renames = state.lines.filter((l) => l.type === 'rename');
   const remap = (p) => {
@@ -692,7 +740,13 @@ async function undo(logFile, options = {}) {
     check(ctl);
     n++;
     const found = sameFile(entry.to, entry);
-    if (found === 'missing') { result.missing++; appendLog(file, { type: 'gone', to: entry.key }); continue; }
+    if (found === 'missing') {
+      result.missing++;
+      // With its folder gone too (renamed, or a drive that is away) the file may well be there to put back later.
+      if (exists(path.dirname(entry.to))) appendLog(file, { type: 'gone', to: entry.key });
+      else result.errors.push({ path: entry.to, code: 'missing', message: say().t('The file is not there any more.') });
+      continue;
+    }
     if (found === 'changed') {
       result.conflicts++;
       result.errors.push({ path: entry.to, code: 'conflict', message: say().t('It has been changed since it was moved, so it was left where it is.') });
@@ -840,7 +894,7 @@ module.exports = {
   listBucketSets, loadBucketSet, saveBucketSet, deleteBucketSet,
   hashFile, systemTrash, explain,
   // Used by hand.cjs (the session) below.
-  exists, logState, appendLog, findFfmpeg,
+  exists, logState, appendLog, findFfmpeg, probePicture,
 };
 
 // The automatic pass on its own and the hand pass as a session (createSession,

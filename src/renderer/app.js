@@ -578,7 +578,9 @@ function paintReadyHint() {
   const hint = el('ready-hint');
   hint.replaceChildren();
   if (S.inFlow) hint.append(document.createTextNode(t('Your folders go in the flow\'s folder.') + ' '));
-  if (r.excluded) hint.append(document.createTextNode(tn(r.excluded, '{n} hidden or system file is left alone.', '{n} hidden and system files are left alone.')));
+  // By reason, in the command line's words.
+  const why = Object.entries(r.excludedByReason || {}).map(([reason, n]) => `${plan.REASON_WORDS[reason] || reason}: ${num(n)}`);
+  if (why.length) hint.append(document.createTextNode(t('Left alone: {list}.', { list: why.join(', ') })));
 }
 
 el('start-sorting').addEventListener('click', () => startSorting());
@@ -1446,6 +1448,8 @@ async function showDone() {
   const addNote = (text, cls) => { const li = h('li', cls || ''); li.append(icon(cls === 'bad' ? 'warning' : 'info'), document.createTextNode(text)); notes.append(li); };
   if (sum.byDate && (sum.byDate.moved + sum.byDate.copies) && p.depth === 0) addNote(tn(sum.byDate.moved + sum.byDate.copies, '{n} file sorted by date into year folders first.', '{n} files sorted by date into year folders first.'));
   if (datesNote) addNote(datesNote);
+  const trashed = ((sum.byDate && sum.byDate.trashed) || 0) + ((sum.hand && sum.hand.trashed) || 0);
+  if (trashed) addNote(tn(trashed, '{n} identical copy went to the trash', '{n} identical copies went to the trash'));
   if (sum.failed) addNote(tn(sum.failed, '{n} file could not be moved.', '{n} files could not be moved.'), 'bad');
   const up = el('done-up');
   const path = p.path || [];

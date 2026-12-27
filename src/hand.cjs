@@ -291,7 +291,7 @@ module.exports = function install(engine) {
         plans: plans.map((pl) => ({
           dest: pl.dest, by: pl.by, fileDate: pl.fileDate, duplicates: pl.duplicates, roots: pl.roots || [],
           items: pl.items.filter((i) => i.pass === 2).map((i) => ({
-            path: i.path, name: i.name, bytes: i.bytes, mtimeMs: i.mtimeMs, kind: i.kind, date: i.date, source: i.source, sha256: i.sha256, copyOf: i.copyOf, pass: 2,
+            path: i.path, name: i.name, bytes: i.bytes, mtimeMs: i.mtimeMs, kind: i.kind, date: i.date, source: i.source, sha256: i.sha256, copyOf: i.copyOf, with: i.with, pass: 2,
           })),
         })),
         sets: sets.map((set) => ({ folders: set.folders.map((f) => ({ id: f.id, name: f.name, path: f.path, made: f.made })), override: set.override, base: set.base ? set.base() : null })),
@@ -681,8 +681,11 @@ module.exports = function install(engine) {
         if (s !== 'waiting' && s !== 'skipped') throw failure('not-waiting', say().t('{name} is not waiting to be sorted, so it was not moved.', { name: path.basename(f) }));
       }
       const chosen = new Set(list);
+      const byPath = new Map(p.plan.items.map((i) => [i.path, i]));
+      // A file goes with what it is a copy of, or with the photo it belongs to.
+      const goesWith = (i) => chosen.has(i.path) || [i.copyOf, i.with].some((o) => o && byPath.has(o) && goesWith(byPath.get(o)));
       const items = p.plan.items
-        .filter((i) => chosen.has(i.path) || (i.copyOf && chosen.has(i.copyOf)))
+        .filter(goesWith)
         .map((i) => (chosen.has(i.path) ? { ...i, pass: 2, choice: { to: folder.path } } : { ...i }));
       const sub = { ...p.plan, items, groups: [], near: [], excluded: [] };
       let result;

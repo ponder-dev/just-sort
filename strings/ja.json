@@ -2,8 +2,8 @@
   "_about": {
     "language": "Japanese",
     "machine": true,
-    "date": "2026-12-20",
-    "run": 123,
+    "date": "2026-12-26",
+    "run": 161,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -33,9 +33,6 @@
   },
   "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
     "other": "{n}件のファイルはその後移動または削除されたため、除外しました：{names}。"
-  },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-    "other": "隠しファイルとシステムファイル{n}個はそのままにします。"
   },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
     "other": "同じ内容のコピー{n}件をゴミ箱に移動しました"
@@ -152,10 +149,12 @@
   "It is in the trash. Put it back from there by hand.": "ゴミ箱にあります。手動でゴミ箱から戻してください。",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "変更できないようロックされています。そのフォルダがロックされている場合もあります（読み取り専用ディスク、または古いマシンのファイル）。ロックを解除してもう一度実行してください。",
   "It is no longer an ordinary file.": "通常のファイルではなくなっています。",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "プランの作成後に、このファイルか、代わりに残すファイルが変更されたか見つからなくなったため、元の場所に残しました。",
   "Its contents are not what was moved, so it was left where it is.": "内容が移動したときと異なるため、そのままにしました。",
   "Keep the sort": "仕分けを確定",
   "Kept with the first one": "最初の1つと同じ場所へ",
   "Leave them and finish": "そのままにして終了",
+  "Left alone: {list}.": "そのまま残したもの：{list}。",
   "libraries and apps kept as one item": "1つの項目として扱われるライブラリとアプリ",
   "links": "リンク",
   "Looking inside {name}": "{name}の中を確認中",

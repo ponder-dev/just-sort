@@ -1,5 +1,6 @@
 'use strict';
 process.env.KIT_NO_EXTERNAL = '1';   // never the person's real browser: the kit's guard records every external open instead
+const { fitCheck } = require('../scripts/kit/window-test.cjs');   // before main: this is what puts the guard in
 
 /*
  * BRIDGE, below, is the only per-tool part of this file. Everything else is
@@ -41,8 +42,8 @@ process.on('exit', () => { try { fs.rmSync(profile, { recursive: true, force: tr
 // window to this test.
 process.env.JUST_TEST_NO_WINDOW = '1';
 const main = require('../src/main.cjs');
-if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in src/kit/window.cjs)');
-const { dress, fitCheck } = require('../src/kit/window.cjs');
+if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in scripts/kit/window-test.cjs)');
+const { dress } = require('../src/kit/window.cjs');
 main.registerHandlers();
 
 const ROOT = path.join(__dirname, '..');
@@ -609,6 +610,63 @@ async function checkTheWindow(win) {
     await until(`document.getElementById('app').dataset.screen === 'start'`);
     await drop([other]);
     need(await screenIs('ready') && await until(`document.getElementById('carry').hidden`), 'a different pile was offered the place of another');
+    await js(`window.justsort.placeForget()`);
+
+    // ---- 9b. What is left alone is said by reason, a folder with nothing in it to sort is said at once, and
+    // the done screen says how many went to the trash.
+    const again = async (dir) => {
+      await js(`window.justsort.sortForget()`);
+      await js(`window.justsort.placeForget()`);
+      await js(`window.justsort.reloadWindow()`);
+      await wait(1500);
+      await until(`document.getElementById('app').dataset.screen === 'start'`);
+      await drop([dir]);
+    };
+    const links = process.platform !== 'win32';   // making a link needs a right Windows does not give
+    const made = (name, files) => {
+      const dir = path.join(base, name);
+      fs.mkdirSync(dir);
+      for (const [file, body] of files) { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), body); }
+      return dir;
+    };
+    const mixed = made('Mixed pile', [['a.txt', 'a'], ['.hidden', 'h'], ['Thumbs.db', 't'], ['Old.photoslibrary/x.jpg', 'x']]);
+    if (links) fs.symlinkSync(path.join(mixed, 'a.txt'), path.join(mixed, 'link.txt'));
+    await again(mixed);
+    need(await screenIs('ready'), 'a pile with things left alone did not reach the ready screen');
+    const hint = await js(`${q('#ready-hint')}.textContent`);
+    need(['hidden: 1', 'system files: 1', 'libraries and apps kept as one item: 1', ...(links ? ['links: 1'] : [])].every((k) => hint.includes(k)) && hint.startsWith('Left alone: '), 'what is left alone should be said by reason: ' + hint);
+    await fit('left-alone');
+
+    const nothing = made('Only a link', links ? [] : [['.hidden', 'h']]);
+    if (links) fs.symlinkSync(path.join(mixed, 'a.txt'), path.join(nothing, 'l.txt'));
+    await again(nothing);
+    need(await until(`/There is nothing in Only a link to sort\./.test(document.getElementById('column').textContent)`), 'a folder with nothing to sort should be said at once');
+    need(await js(`document.getElementById('app').dataset.screen === 'start' && !document.getElementById('start-sorting').getClientRects().length`), 'a folder with nothing to sort should not offer Start sorting');
+
+    const gone = () => js(`[...document.querySelectorAll('#done-notes li')].map((li) => li.textContent).join(' | ')`);
+    await again(made('Dated copies', [['IMG_20190101_000000.txt', 'same'], ['IMG_20190101_000000 copy.txt', 'same']]));
+    await screenIs('ready');
+    await click('#p-bydate [data-value="year"]');
+    await click('#p-copies [data-value="trash"]');
+    await click('#start-sorting');
+    need(await screenIs('done') && (await gone()).includes('1 identical copy went to the trash'), 'by date, the done screen should say what went to the trash: ' + await gone());
+    await snap('17-done-trash');
+    await fit('done-trash');
+
+    await again(made('Copies by hand', [['b.txt', 'same too'], ['b copy.txt', 'same too']]));
+    await screenIs('ready');
+    await click('#p-bydate [data-value="off"]');
+    await click('#start-sorting');
+    await screenIs('sort');
+    await until(`document.querySelectorAll('#stage .tile').length === 1`);
+    await click('#stage .tile');
+    await click('#new-folder');
+    await until(`!!${q('#new-folder-name')}`);
+    await js(`(() => { const i = ${q('#new-folder-name')}; i.value = 'Kept'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
+    need(await screenIs('done') && (await gone()).includes('1 identical copy went to the trash'), 'by hand, the done screen should say what went to the trash: ' + await gone());
+    await again(mixed);
+    await screenIs('ready');
+    await click('#settings-reset');
     await js(`window.justsort.placeForget()`);
 
     // ---- 10. A path the page never chose is refused in main.

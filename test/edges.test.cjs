@@ -120,7 +120,8 @@ test('a Photos library named or dropped as the pile itself is refused, and nothi
 test('a look-alike put in a bucket by hand is not counted as marked for the trash', () => {
   const src = fs.readFileSync(CLI, 'utf8');
   assert.doesNotMatch(src, /filter\(\(i\) => i\.reject\)\.length/);
-  assert.match(src, /const goesToTrash = \(i\) => i\.reject && !\(i\.choice && \(i\.choice\.to \|\| i\.choice\.skip\)\)/);
+  // What is counted is what apply would trash: a mark overruled by a hand choice has another action.
+  assert.match(src, /filter\(\(i\) => i\.action === 'trash'\)/);
 });
 
 test('a folder inside a Photos library (Show Package Contents) given as the pile is refused, and nothing in it moves', async () => {

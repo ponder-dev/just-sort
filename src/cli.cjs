@@ -15,6 +15,7 @@ const path = require('node:path');
 
 const plan = require('./plan.js');
 const engine = require('./engine.cjs');
+const { switchOn } = require('./kit/options.cjs');
 
 const VERSION = require('../package.json').version;
 const VERBS = ['scan', 'plan', 'apply', 'undo', 'logs', 'keep', 'buckets', 'sort', 'inside'];
@@ -81,22 +82,23 @@ function parseArgs(argv) {
       return Number(v);
     };
     switch (flag) {
+      case '-h': case '--help': case '-V': case '--version': case '--describe': switchOn(flag, inline, UsageError); break;   // acted on in main, unless it was =false
       case '--into': p.into = value(); break;
       case '--by': p.by = value(); p.byGiven = true; break;
       case '--file-date': p.fileDate = value(); p.fileDateGiven = true; break;
       case '--duplicates': p.duplicates = value(); break;
       case '--near': p.near = inline === null && (argv[i + 1] === undefined || !/^\d+$/.test(argv[i + 1])) ? 10 : integer(); break;
-      case '--keep-best': p.keepBest = true; break;
+      case '--keep-best': p.keepBest = switchOn(flag, inline, UsageError); break;
       case '--group': p.group = integer(); break;
       case '--file': p.file = value(); break;
-      case '--clear': p.clear = true; break;
+      case '--clear': p.clear = switchOn(flag, inline, UsageError); break;
       case '-o': case '--output': p.output = value(); break;
       case '--bucket': p.buckets.push(value()); break;
-      case '--auto-only': p.autoOnly = true; break;
-      case '--dry-run': p.dryRun = true; break;
-      case '--json': p.json = true; break;
-      case '--progress': p.progress = true; break;
-      case '--quiet': p.quiet = true; break;
+      case '--auto-only': p.autoOnly = switchOn(flag, inline, UsageError); break;
+      case '--dry-run': p.dryRun = switchOn(flag, inline, UsageError); break;
+      case '--json': p.json = switchOn(flag, inline, UsageError); break;
+      case '--progress': p.progress = switchOn(flag, inline, UsageError); break;
+      case '--quiet': p.quiet = switchOn(flag, inline, UsageError); break;
       default:
         if (flag.startsWith('-') && flag !== '-') throw new UsageError(`I do not know the option ${flag}.`);
         if (p.verb === null && p.inputs.length === 0 && VERBS.includes(flag)) p.verb = flag;
@@ -121,8 +123,23 @@ function parseArgs(argv) {
 /* ----------------------------------------------------------------- saying */
 
 const many = plan.many;
-// A look-alike mark sends a file to the trash unless it was put in a bucket by hand, which wins.
-const goesToTrash = (i) => i.reject && !(i.choice && (i.choice.to || i.choice.skip));
+const marked = (thePlan) => thePlan.items.filter((i) => i.action === 'trash').map((i) => i.path);
+
+/** A heading with its count, and the files under it: the first twenty (--json lists every one). */
+function named(p, heading, files) {
+  if (!files.length) return;
+  say(p, heading);
+  for (const f of files.slice(0, 20)) say(p, `    ${shown(f)}`);
+  if (files.length > 20) say(p, `    and ${files.length - 20} more (--json lists every one)`);
+}
+
+/** What a sort that has run says: the counts, the files that went to the trash by name, and how to take it back. */
+function saySorted(p, thePlan, result) {
+  say(p, `${result.summary}.`);
+  named(p, '  to the trash:', result.trashedFiles);
+  say(p, `  log: ${result.log}`);
+  if (result.moved + result.copiesMoved + result.trashed) say(p, '  to undo: justsort undo');
+}
 
 function shown(name) {
   // eslint-disable-next-line no-control-regex
@@ -198,6 +215,16 @@ function tally(items, key) {
   return out;
 }
 
+/** A sort that was stopped part way says what it had moved by then, and where the log is. */
+function stopped(err, action) {
+  if (!err.cancelled || !err.log || !err.result) return;
+  const r = err.result;
+  const moved = r.moved + r.copiesMoved;
+  const done = [...(moved ? [`${many(moved, 'file')} ${moved === 1 ? 'was' : 'were'} moved`] : []), ...(r.trashed ? [`${r.trashed} ${moved ? '' : `${r.trashed === 1 ? 'file was' : 'files were'} `}trashed`] : [])];
+  err.message = done.length ? `Stopped. ${done.join(' and ')}. Log: ${err.log} (to undo: justsort undo)` : 'Stopped. Nothing was moved.';
+  report.result({ action, stopped: true, log: err.log, moved: r.moved, copiesMoved: r.copiesMoved, trashed: r.trashed, failed: r.failed, trashedFiles: r.trashedFiles });
+}
+
 /* ------------------------------------------------------------------ verbs */
 
 async function scanVerb(p) {
@@ -237,12 +264,13 @@ async function planVerb(p) {
   const t = thePlan.totals;
   say(p, `${many(t.files, 'file')}, ${plan.humanSize(t.bytes)}: ${t.pass1} placed by date, ${t.pass2} waiting for you, ${many(t.copies, 'identical copy', 'identical copies')}.`);
   say(p, `  dated by the camera: ${t.camera}, by the name: ${t.name}, by the file's own date: ${t.file}${t.undated ? `, no date: ${t.undated}` : ''}.`);
-  if (thePlan.near.length) say(p, `  ${many(thePlan.near.length, 'look-alike group')}, ${thePlan.items.filter(goesToTrash).length} marked for the trash.`);
+  if (thePlan.near.length) say(p, `  ${many(thePlan.near.length, 'look-alike group')}.`);
+  named(p, `  ${many(marked(thePlan).length, 'file')} marked for the trash:`, marked(thePlan));
   reasonLines(p, thePlan.excluded);
   report.result({
     action: 'plan', plan: out, dest: thePlan.dest, by: thePlan.by, files: t.files, bytes: t.bytes, pass1: t.pass1, pass2: t.pass2,
     camera: t.camera, name: t.name, file: t.file, copies: t.copies, excluded: t.excluded, excludedByReason: t.byReason,
-    lookAlikeGroups: thePlan.near.length, markedForTrash: thePlan.items.filter(goesToTrash).length,
+    lookAlikeGroups: thePlan.near.length, markedForTrash: marked(thePlan).length, trashedFiles: marked(thePlan),
     excludedList: thePlan.excluded.map((e) => ({ path: e.path, reason: e.reason, detail: e.detail })),
   });
   if (!p.json) process.stdout.write(`${out}\n`);
@@ -262,23 +290,21 @@ async function applyVerb(p) {
   try {
     result = await engine.applyPlan(thePlan, { dryRun: p.dryRun, ctl: running.ctl, onProgress: reporter(p) });
   } catch (err) {
-    if (err.cancelled && err.log) say(p, `Stopped. Everything so far is logged: ${err.log}`);
+    stopped(err, 'apply');
     throw err;
   }
   clearProgress(p);
   if (p.dryRun) {
     say(p, `Would move ${many(result.moved + result.copiesMoved, 'file')}, trash ${result.trashed}, leave ${result.left} where they are. Nothing was moved.`);
-    for (const m of result.moves.slice(0, 20)) say(p, `  ${shown(m.from)} -> ${m.to ? shown(m.to) : 'the trash'}`);
+    // What would be trashed comes first, so it is never among the ones only counted.
+    const first = [...result.moves].sort((a, b) => (b.action === 'trash') - (a.action === 'trash'));
+    for (const m of first.slice(0, 20)) say(p, `  ${shown(m.from)} -> ${m.to ? shown(m.to) : 'the trash'}`);
     if (result.moves.length > 20) say(p, `  and ${result.moves.length - 20} more (--json lists every one)`);
-  } else {
-    say(p, `${result.summary}.`);
-    say(p, `  log: ${result.log}`);
-    say(p, '  to undo: justsort undo');
-  }
+  } else saySorted(p, thePlan, result);
   const extra = p.dryRun ? { moves: result.moves } : {};
   report.result({
     action: 'apply', dryRun: p.dryRun, log: result.log, moved: result.moved, trashed: result.trashed, copiesMoved: result.copiesMoved,
-    left: result.left, skipped: result.skipped, failed: result.failed, bytes: result.bytes, summary: result.summary, ...extra,
+    left: result.left, skipped: result.skipped, failed: result.failed, bytes: result.bytes, summary: result.summary, trashedFiles: result.trashedFiles, ...extra,
   });
   for (const e of result.errors) {
     report.error(e.code, `${shown(path.basename(e.path))}: ${e.message}`, { path: e.path });
@@ -303,18 +329,18 @@ async function sortVerb(p) {
       ctl: running.ctl, onProgress: reporter(p),
     });
   } catch (err) {
-    if (err.cancelled && err.log) say(p, `Stopped. Everything so far is logged: ${err.log}`);
+    stopped(err, 'sort');
     throw err;
   }
   clearProgress(p);
   const { plan: thePlan, result } = made;
   if (p.dryRun) say(p, `Would move ${many(result.moved + result.copiesMoved, 'file')}, trash ${result.trashed}, leave ${result.left} where they are. Nothing was moved.`);
-  else { say(p, `${result.summary}.`); say(p, `  log: ${result.log}`); say(p, '  to undo: justsort undo'); }
+  else saySorted(p, thePlan, result);
   reasonLines(p, thePlan.excluded);
   report.result({
     action: 'sort', autoOnly: true, dryRun: p.dryRun, dest: thePlan.dest, by: thePlan.by, log: result.log, files: thePlan.totals.files,
     moved: result.moved, trashed: result.trashed, copiesMoved: result.copiesMoved, left: result.left, failed: result.failed, bytes: result.bytes,
-    summary: result.summary, excluded: thePlan.excluded.length, excludedByReason: thePlan.totals.byReason,
+    summary: result.summary, trashedFiles: result.trashedFiles, excluded: thePlan.excluded.length, excludedByReason: thePlan.totals.byReason,
     ...(p.dryRun ? { moves: result.moves } : {}),
   });
   for (const e of result.errors) {
@@ -343,14 +369,14 @@ async function insideVerb(p) {
   try {
     made = await engine.datesInside(dirs.map((dir) => ({ dir })), { by, fileDate, dryRun: p.dryRun, ctl: running.ctl, onProgress: reporter(p) });
   } catch (err) {
-    if (err.cancelled && err.log) say(p, `Stopped. Everything so far is logged: ${err.log}`);
+    stopped(err, 'inside');
     throw err;
   }
   clearProgress(p);
   const { result } = made;
   if (!made.files) throw failure('nothing-to-sort', 'There are no ordinary files directly inside those folders.');
   if (p.dryRun) say(p, `Would move ${many(result.moved, 'file')} into dated folders, leave ${result.left} where they are. Nothing was moved.`);
-  else { say(p, `${result.summary}.`); say(p, `  log: ${result.log}`); say(p, '  to undo: justsort undo'); }
+  else saySorted(p, made.plan, result);
   report.result({
     action: 'inside', dryRun: p.dryRun, by, folders: dirs.length, log: result.log, files: made.files,
     moved: result.moved, left: result.left, failed: result.failed, bytes: result.bytes, summary: result.summary,
@@ -369,9 +395,13 @@ async function undoVerb(p) {
   startControl();
   const result = await engine.undo(p.inputs[0] ? path.resolve(p.inputs[0]) : null, { ctl: running.ctl, onProgress: reporter(p) });
   clearProgress(p);
+  const when = result.at && plan.isoFromDate(new Date(result.at));
+  if (when) say(p, `Undoing the sort of ${when.replace('T', ' ')}${result.roots.length ? `, from ${result.roots.map(shown).join(' and ')}` : ''}.`);
   say(p, `Put back ${many(result.restored, 'file')}${result.foldersRemoved ? `, removed ${many(result.foldersRemoved, 'empty folder')} the sort made` : ''}.`);
-  if (result.missing) say(p, `  ${many(result.missing, 'file')} no longer where they were put, so nothing to do for them.`);
-  report.result({ action: 'undo', log: result.log, restored: result.restored, missing: result.missing, conflicts: result.conflicts, trashLeft: result.trashLeft, foldersRemoved: result.foldersRemoved });
+  // A file whose folder is gone too is named below and can still be undone later; the rest were taken away one by one.
+  const gone = result.missing - result.errors.filter((e) => e.code === 'missing').length;
+  if (gone) say(p, `  ${many(gone, 'file')} no longer where they were put, so nothing to do for them.`);
+  report.result({ action: 'undo', log: result.log, at: result.at, restored: result.restored, missing: result.missing, conflicts: result.conflicts, trashLeft: result.trashLeft, foldersRemoved: result.foldersRemoved });
   for (const e of result.errors) {
     report.error(e.code, `${shown(path.basename(e.path))}: ${e.message}`, { path: e.path });
     if (!report.on) say(p, `  ${shown(e.path)}: ${e.message}`);
@@ -394,9 +424,10 @@ async function keepVerb(p) {
   const next = plan.keepNear(thePlan, p.group, p.clear ? null : (p.file ? path.resolve(p.file) : undefined));
   const out = path.resolve(p.output || file);
   engine.savePlan(next, out, { replace: out === path.resolve(file) });
-  const marked = next.items.filter(goesToTrash).length;
-  say(p, `Group ${p.group}: ${p.clear ? 'all kept' : 'the rest marked for the trash'}. ${many(marked, 'file')} marked in all. Nothing is trashed until apply.`);
-  report.result({ action: 'keep', plan: out, group: p.group, markedForTrash: marked });
+  const gone = marked(next);
+  say(p, `Group ${p.group}: ${p.clear ? 'all kept' : 'the rest marked for the trash'}. ${many(gone.length, 'file')} marked in all. Nothing is trashed until apply.`);
+  named(p, '  marked for the trash:', gone);
+  report.result({ action: 'keep', plan: out, group: p.group, markedForTrash: gone.length, trashedFiles: gone });
   return 0;
 }
 
@@ -558,18 +589,18 @@ function describe() {
       fields: { action: 'string' },
       byVerb: {
         scan: { inputs: 'array', files: 'integer', bytes: 'integer', byKind: 'object', bySource: '{camera,name,file,none}', excluded: 'integer', excludedByReason: 'object', excludedList: 'array of {path, reason, detail}', years: 'object' },
-        plan: { plan: 'path', dest: 'path', by: 'string', files: 'integer', pass1: 'integer', pass2: 'integer', camera: 'integer', name: 'integer', file: 'integer', copies: 'integer', excluded: 'integer', excludedByReason: 'object', lookAlikeGroups: 'integer', markedForTrash: 'integer', excludedList: 'array' },
-        apply: { dryRun: 'boolean', log: 'path or null', moved: 'integer', trashed: 'integer', copiesMoved: 'integer', left: 'integer', skipped: 'integer', failed: 'integer', bytes: 'integer', summary: 'string', moves: 'array of {from,to,action}, only with --dry-run' },
-        undo: { log: 'path', restored: 'integer', missing: 'integer', conflicts: 'integer', trashLeft: 'integer', foldersRemoved: 'integer' },
-        keep: { plan: 'path', group: 'integer', markedForTrash: 'integer' },
+        plan: { plan: 'path', dest: 'path', by: 'string', files: 'integer', pass1: 'integer', pass2: 'integer', camera: 'integer', name: 'integer', file: 'integer', copies: 'integer', excluded: 'integer', excludedByReason: 'object', lookAlikeGroups: 'integer', markedForTrash: 'integer', trashedFiles: 'array of path', excludedList: 'array' },
+        apply: { dryRun: 'boolean', log: 'path or null', moved: 'integer', trashed: 'integer', copiesMoved: 'integer', left: 'integer', skipped: 'integer', failed: 'integer', bytes: 'integer', summary: 'string', trashedFiles: 'array of path', moves: 'array of {from,to,action}, only with --dry-run' },
+        undo: { log: 'path', at: 'string', restored: 'integer', missing: 'integer', conflicts: 'integer', trashLeft: 'integer', foldersRemoved: 'integer' },
+        keep: { plan: 'path', group: 'integer', markedForTrash: 'integer', trashedFiles: 'array of path' },
         inside: { dryRun: 'boolean', by: 'string', folders: 'integer', log: 'path or null', files: 'integer', moved: 'integer', left: 'integer (no usable date, or only the file\'s own date with --file-date ask)', failed: 'integer', bytes: 'integer', summary: 'string', moves: 'array of {from,to,action}, only with --dry-run' },
-        sort: { autoOnly: 'true', dryRun: 'boolean', dest: 'path', by: 'string', log: 'path or null', files: 'integer', moved: 'integer', trashed: 'integer', copiesMoved: 'integer', left: 'integer (files the dates could not settle, still where they were)', failed: 'integer', bytes: 'integer', summary: 'string', excluded: 'integer', excludedByReason: 'object', moves: 'array of {from,to,action}, only with --dry-run' },
+        sort: { autoOnly: 'true', dryRun: 'boolean', dest: 'path', by: 'string', log: 'path or null', files: 'integer', moved: 'integer', trashed: 'integer', copiesMoved: 'integer', left: 'integer (files the dates could not settle, still where they were)', failed: 'integer', bytes: 'integer', summary: 'string', trashedFiles: 'array of path', excluded: 'integer', excludedByReason: 'object', moves: 'array of {from,to,action}, only with --dry-run' },
       },
       errors: {
         usage: 'the command line was wrong', 'bad-plan': 'a plan or log that is not one, or has been edited into nonsense',
         'nothing-to-sort': 'no ordinary files were found', exists: 'the destination is a file', 'nothing-to-undo': 'no sort to undo, or already undone',
         'needs-ffmpeg': '--near was asked for and ffmpeg was not found', cancelled: 'stopped by a signal',
-        missing: 'a file was gone by the time it was to move (exit 3)', 'read-only': 'a file or folder is locked (exit 3)',
+        missing: 'a file was gone by the time it was to move (exit 3)', changed: 'a file marked for the trash, or the one kept in its place, is not as the plan saw it, so it was left (exit 3)', 'read-only': 'a file or folder is locked (exit 3)',
         'no-space': 'the destination disk is full (exit 3)', 'verify-failed': 'a copy did not match, the original was kept (exit 3)',
         conflict: 'undo: something is in the way or a file changed, left alone (exit 3)', 'in-trash': 'undo: a trashed file must be put back by hand (exit 3)', failed: 'anything else',
       },
@@ -603,11 +634,16 @@ function flagsPart(argv) { const end = argv.indexOf('--'); return end === -1 ? a
 
 async function main(argv) {
   const flags = flagsPart(argv);
-  if (flags.includes('-h') || flags.includes('--help')) { process.stdout.write(`${usage()}\n`); return 0; }
-  if (flags.includes('-V') || flags.includes('--version')) { process.stdout.write(`${VERSION}\n`); return 0; }
-  if (flags.includes('--describe')) { process.stdout.write(`${JSON.stringify(describe(), null, 2)}\n`); return 0; }
+  // Written alone or =true; =false is off, and any other word is left for parseArgs to refuse.
+  const asked = (...names) => flags.some((f) => {
+    const [name, ...rest] = f.split('=');
+    try { return names.includes(name) && switchOn(name, rest.length ? rest.join('=') : null); } catch { return false; }
+  });
+  if (asked('-h', '--help')) { process.stdout.write(`${usage()}\n`); return 0; }
+  if (asked('-V', '--version')) { process.stdout.write(`${VERSION}\n`); return 0; }
+  if (asked('--describe')) { process.stdout.write(`${JSON.stringify(describe(), null, 2)}\n`); return 0; }
 
-  report.on = flags.includes('--json');
+  report.on = asked('--json');
   const p = parseArgs(argv);
   if (!p.verb) {
     if (!p.inputs.length && !p.json) process.stderr.write(`${usage()}\n\n`);

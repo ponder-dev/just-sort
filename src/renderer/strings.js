@@ -92,7 +92,6 @@
   "Dark": "Oscuro",
   "Done": "Listo",
   "Done.": "Listo.",
-  "Double-click to put it back to 0": "Doble clic para volver a 0",
   "Drop a video or a folder here": "Suelta aquí un video o una carpeta",
   "Drop it here": "Suéltalo aquí",
   "Drop to use these instead": "Suelta para usar estos en su lugar",
@@ -255,11 +254,6 @@
    "many": "Desde entonces se han movido o eliminado {n} archivos, así que quedan fuera: {names}.",
    "other": "Desde entonces se han movido o eliminado {n} archivos, así que quedan fuera: {names}."
   },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-   "one": "{n} archivo oculto o del sistema se deja tal cual.",
-   "many": "{n} archivos ocultos y del sistema se dejan tal cual.",
-   "other": "{n} archivos ocultos y del sistema se dejan tal cual."
-  },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
    "one": "{n} copia idéntica se movió a la papelera",
    "many": "{n} copias idénticas se movieron a la papelera",
@@ -400,10 +394,12 @@
   "It is in the trash. Put it back from there by hand.": "Está en la papelera. Recupéralo de ahí a mano.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Está bloqueado contra cambios, o lo está su carpeta (un disco de solo lectura, o un archivo de un equipo antiguo). Desbloquéalo y vuelve a ejecutarlo.",
   "It is no longer an ordinary file.": "Ya no es un archivo normal.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Este archivo, o el que se iba a conservar en su lugar, ha cambiado o ya no está desde que se hizo el plan, así que se ha dejado donde estaba.",
   "Its contents are not what was moved, so it was left where it is.": "Su contenido no es el que se movió, así que se ha dejado donde está.",
   "Keep the sort": "Conservar la ordenación",
   "Kept with the first one": "Se guardan con la primera",
   "Leave them and finish": "Dejarlos y terminar",
+  "Left alone: {list}.": "Sin tocar: {list}.",
   "libraries and apps kept as one item": "bibliotecas y apps que se tratan como un solo elemento",
   "links": "enlaces",
   "Looking inside {name}": "Mirando dentro de {name}",
@@ -655,7 +651,6 @@
   "Dark": "Escuro",
   "Done": "Concluído",
   "Done.": "Pronto.",
-  "Double-click to put it back to 0": "Clique duas vezes para voltar a 0",
   "Drop a video or a folder here": "Solte um vídeo ou uma pasta aqui",
   "Drop it here": "Solte aqui",
   "Drop to use these instead": "Solte para usar estes no lugar",
@@ -818,11 +813,6 @@
    "many": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}.",
    "other": "{n} arquivos foram movidos ou excluídos desde então e ficaram de fora: {names}."
   },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-   "one": "{n} arquivo oculto ou de sistema fica de fora.",
-   "many": "{n} arquivos ocultos e de sistema ficam de fora.",
-   "other": "{n} arquivos ocultos e de sistema ficam de fora."
-  },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
    "one": "{n} cópia idêntica foi para a lixeira",
    "many": "{n} cópias idênticas foram para a lixeira",
@@ -964,10 +954,12 @@
   "It is in the trash. Put it back from there by hand.": "Está na lixeira. Restaure-o de lá manualmente.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Está protegido contra alterações, ou a pasta onde está também (um disco somente leitura, ou um arquivo de uma máquina antiga). Desbloqueie e execute de novo.",
   "It is no longer an ordinary file.": "Não é mais um arquivo comum.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Este arquivo, ou o que ficaria no lugar dele, mudou ou sumiu desde que o plano foi feito, então foi deixado onde está.",
   "Its contents are not what was moved, so it was left where it is.": "O conteúdo não é o que foi movido, então ficou onde está.",
   "Keep the sort": "Manter a organização",
   "Kept with the first one": "Ficam com a primeira",
   "Leave them and finish": "Deixar como estão e concluir",
+  "Left alone: {list}.": "Sem alteração: {list}.",
   "libraries and apps kept as one item": "bibliotecas e apps tratados como um único item",
   "links": "links",
   "Looking inside {name}": "Olhando dentro de {name}",
@@ -1219,7 +1211,6 @@
   "Dark": "Sombre",
   "Done": "Terminé",
   "Done.": "Terminé.",
-  "Double-click to put it back to 0": "Double-cliquez pour revenir à 0",
   "Drop a video or a folder here": "Déposez une vidéo ou un dossier ici",
   "Drop it here": "Déposez-le ici",
   "Drop to use these instead": "Déposez-les pour les utiliser à la place",
@@ -1379,13 +1370,8 @@
   },
   "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
    "one": "{n} fichier a été déplacé ou supprimé depuis, il est donc laissé de côté : {names}.",
-   "many": "{n} de fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}.",
+   "many": "{n} fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}.",
    "other": "{n} fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}."
-  },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-   "one": "{n} fichier caché ou système n'est pas touché.",
-   "many": "{n} fichiers cachés et système ne sont pas touchés.",
-   "other": "{n} fichiers cachés et système ne sont pas touchés."
   },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
    "one": "{n} copie identique mise à la corbeille",
@@ -1410,7 +1396,7 @@
   },
   "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
    "one": "{n} nouveau fichier a rejoint la pile, en attente de tri.",
-   "many": "{n} de nouveaux fichiers ont rejoint la pile, en attente de tri.",
+   "many": "{n} nouveaux fichiers ont rejoint la pile, en attente de tri.",
    "other": "{n} nouveaux fichiers ont rejoint la pile, en attente de tri."
   },
   "{n} page|{n} pages": {
@@ -1528,10 +1514,12 @@
   "It is in the trash. Put it back from there by hand.": "Il est dans la corbeille. Sortez-le de là à la main.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Il est verrouillé contre les modifications, ou son dossier l'est (un disque en lecture seule, ou un fichier d'une ancienne machine). Déverrouillez-le et relancez.",
   "It is no longer an ordinary file.": "Ce n'est plus un fichier ordinaire.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Ce fichier, ou celui à conserver à sa place, a changé ou disparu depuis la création du plan. Il a donc été laissé où il est.",
   "Its contents are not what was moved, so it was left where it is.": "Son contenu ne correspond pas à ce qui a été déplacé, il a donc été laissé où il est.",
   "Keep the sort": "Garder le tri",
   "Kept with the first one": "Rangées avec la première",
   "Leave them and finish": "Les laisser et terminer",
+  "Left alone: {list}.": "Laissés tels quels : {list}.",
   "libraries and apps kept as one item": "bibliothèques et apps traitées comme un seul élément",
   "links": "liens",
   "Looking inside {name}": "Exploration de {name}",
@@ -1773,7 +1761,6 @@
   "Dark": "Dunkel",
   "Done": "Fertig",
   "Done.": "Fertig.",
-  "Double-click to put it back to 0": "Doppelklicken, um auf 0 zurückzusetzen",
   "Drop a video or a folder here": "Video oder Ordner hier ablegen",
   "Drop it here": "Hier ablegen",
   "Drop to use these instead": "Loslassen, um stattdessen diese zu verwenden",
@@ -1924,10 +1911,6 @@
    "one": "{n} Datei wurde inzwischen verschoben oder gelöscht und wird daher ausgelassen: {names}.",
    "other": "{n} Dateien wurden inzwischen verschoben oder gelöscht und werden daher ausgelassen: {names}."
   },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-   "one": "{n} versteckte oder Systemdatei bleibt unberührt.",
-   "other": "{n} versteckte und Systemdateien bleiben unberührt."
-  },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
    "one": "{n} identische Kopie wurde in den Papierkorb gelegt",
    "other": "{n} identische Kopien wurden in den Papierkorb gelegt"
@@ -2056,10 +2039,12 @@
   "It is in the trash. Put it back from there by hand.": "Die Datei liegt im Papierkorb. Legen Sie sie von dort von Hand zurück.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Es ist gegen Änderungen geschützt, oder sein Ordner ist es (ein schreibgeschütztes Laufwerk oder eine Datei von einem alten Rechner). Hebe den Schutz auf und starte erneut.",
   "It is no longer an ordinary file.": "Es ist keine normale Datei mehr.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Diese Datei oder die, die an ihrer Stelle behalten werden soll, wurde seit dem Erstellen des Plans geändert oder ist nicht mehr da. Sie wurde daher nicht verschoben.",
   "Its contents are not what was moved, so it was left where it is.": "Der Inhalt entspricht nicht dem Verschobenen, daher wurde die Datei an ihrem Ort belassen.",
   "Keep the sort": "Sortierung behalten",
   "Kept with the first one": "Bei der ersten behalten",
   "Leave them and finish": "Liegen lassen und abschließen",
+  "Left alone: {list}.": "Nicht angetastet: {list}.",
   "libraries and apps kept as one item": "Mediatheken und Apps, die als ein Objekt gelten",
   "links": "Links",
   "Looking inside {name}": "{name} wird durchsucht",
@@ -2288,7 +2273,6 @@
   "Dark": "ダーク",
   "Done": "完了",
   "Done.": "完了しました。",
-  "Double-click to put it back to 0": "ダブルクリックで0に戻ります",
   "Drop a video or a folder here": "動画またはフォルダをここにドロップ",
   "Drop it here": "ここにドロップ",
   "Drop to use these instead": "ドロップしてこちらに切り替え",
@@ -2427,9 +2411,6 @@
   "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
    "other": "{n}件のファイルはその後移動または削除されたため、除外しました：{names}。"
   },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-   "other": "隠しファイルとシステムファイル{n}個はそのままにします。"
-  },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
    "other": "同じ内容のコピー{n}件をゴミ箱に移動しました"
   },
@@ -2545,10 +2526,12 @@
   "It is in the trash. Put it back from there by hand.": "ゴミ箱にあります。手動でゴミ箱から戻してください。",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "変更できないようロックされています。そのフォルダがロックされている場合もあります（読み取り専用ディスク、または古いマシンのファイル）。ロックを解除してもう一度実行してください。",
   "It is no longer an ordinary file.": "通常のファイルではなくなっています。",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "プランの作成後に、このファイルか、代わりに残すファイルが変更されたか見つからなくなったため、元の場所に残しました。",
   "Its contents are not what was moved, so it was left where it is.": "内容が移動したときと異なるため、そのままにしました。",
   "Keep the sort": "仕分けを確定",
   "Kept with the first one": "最初の1つと同じ場所へ",
   "Leave them and finish": "そのままにして終了",
+  "Left alone: {list}.": "そのまま残したもの：{list}。",
   "libraries and apps kept as one item": "1つの項目として扱われるライブラリとアプリ",
   "links": "リンク",
   "Looking inside {name}": "{name}の中を確認中",

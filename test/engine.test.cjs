@@ -219,6 +219,54 @@ test('look-alikes: a re-saved copy and a resized copy are grouped, another pictu
   assert.equal(engine.analyseImage(path.join(root, 'engine.test-none.png'), {}), null);
 });
 
+test('different dark, plain and written pictures are no look-alikes, and their saved-again copies still are', { skip: !haveFfmpeg }, async () => {
+  const ff = (args) => assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-y', ...args]).status, 0);
+  const make = (dir, name, colour, boxes = []) => ff(['-f', 'lavfi', '-i', `color=c=${colour}:size=640x480`, ...(boxes.length ? ['-vf', boxes.map(([x, y, w, h, c]) => `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=${c}:t=fill`).join(',')] : []), '-frames:v', '1', path.join(dir, name)]);
+  const found = async (name, pictures) => {
+    const dir = path.join(root, `plain-${name}`);
+    fs.mkdirSync(dir, { recursive: true });
+    pictures(dir);
+    return (await engine.buildPlan([dir], { dest: `${dir}-out`, near: 10 })).near.map((g) => g.items.map((x) => path.basename(x)).sort());
+  };
+  const lines = (last) => [[60, 60, 300, 16, 'black'], [60, 140, 400, 10, 'black'], [60, 180, 380, 10, 'black'], [60, 220, last, 10, 'black']];
+  assert.deepEqual(await found('different', (d) => {
+    make(d, 'night1.png', '0x050505', [[40, 40, 80, 60, 'white']]);
+    make(d, 'night2.png', '0x050505', [[500, 380, 80, 60, 'white']]);
+    for (const c of ['red', 'blue', 'white', 'black']) make(d, `${c}.png`, c);
+  }), []);
+  assert.deepEqual(await found('pages', (d) => { make(d, 'april.png', 'white', lines(200)); make(d, 'march.png', 'white', lines(236)); }), []);
+  for (const [name, colour, boxes] of [['night', '0x050505', [[40, 40, 80, 60, 'white']]], ['page', 'white', lines(200)]]) {
+    const groups = await found(`same-${name}`, (d) => {
+      make(d, 'a.png', colour, boxes);
+      ff(['-i', path.join(d, 'a.png'), '-q:v', '8', path.join(d, 'resaved.jpg')]);
+      ff(['-i', path.join(d, 'a.png'), '-vf', 'scale=320:240', path.join(d, 'small.png')]);
+      ff(['-i', path.join(d, 'a.png'), '-vf', 'eq=brightness=0.07', '-q:v', '3', path.join(d, 'brighter.jpg')]);
+    });
+    assert.deepEqual(groups, [['a.png', 'brighter.jpg', 'resaved.jpg', 'small.png']], name);
+  }
+});
+
+test('a phone photo built from tiles gets a fingerprint, and a picture turned by its tag is compared as it is shown', { skip: !haveFfmpeg }, async () => {
+  const sample = process.env.KIT_PHONE_HEIC; // a real tiled HEIC; none is kept in the repository
+  const dir = path.join(root, 'turned');
+  fs.mkdirSync(dir, { recursive: true });
+  const ff = (args) => assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-y', ...args]).status, 0);
+  ff(['-f', 'lavfi', '-i', 'testsrc2=size=640x480', '-frames:v', '1', '-q:v', '3', path.join(dir, 'plain.jpg')]);
+  // The same pixels with an EXIF block saying "turn me a quarter": shown, it is a different picture.
+  const jpg = fs.readFileSync(path.join(dir, 'plain.jpg'));
+  const tiff = Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]);
+  const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, 0, tiff.length + 8]), Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  fs.writeFileSync(path.join(dir, 'turned.jpg'), Buffer.concat([jpg.subarray(0, 2), app1, jpg.subarray(2)]));
+  const turned = engine.analyseImage(path.join(dir, 'turned.jpg'));
+  assert.deepEqual([turned.width, turned.height], [480, 640]);
+  assert.equal((await engine.buildPlan([dir], { dest: `${dir}-out`, near: 10 })).near.length, 0);
+  if (!sample) return;
+  const shot = engine.analyseImage(sample);
+  assert.ok(shot && shot.width > 1000 && shot.dhash, 'a tiled HEIC is read whole');
+  const seen = await engine.preview(sample, { size: 320, cacheDir: path.join(root, 'heic-cache'), platform: 'linux' });
+  assert.equal(seen.how, 'image', 'and it has a preview');
+});
+
 test('keeping the best moves it and trashes the rest through the log, and undo brings them back', { skip: !haveFfmpeg }, async () => {
   const dir = path.join(root, 'near2');
   fs.mkdirSync(dir, { recursive: true });

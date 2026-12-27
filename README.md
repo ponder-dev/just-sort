@@ -6,7 +6,7 @@ vacation, graduation party, wedding. It works on any pile of files: photos,
 videos, music, documents. Sorting by date is an option, off unless you turn it
 on. It all happens on your own machine.
 
-Built with kit 1.5.2, the PonderDev kit.
+Built with kit 1.9.0, the PonderDev kit.
 
 ## The window
 
@@ -30,7 +30,7 @@ month folders, and inside your folders), and what to do with identical copies.
 
 Previews: a picture Chromium can show is shown as is; a HEIC, a raw file or a video gets a still from the system on a
 Mac and Windows (or from the bundled ffmpeg); a sound a waveform; a PDF a page at a time; anything else a card. Everything
-is made on your own machine. ffmpeg comes with the app (see `scripts/fetch-ffmpeg.mjs`).
+is made on your own machine. ffmpeg comes with the app (see `scripts/kit/fetch-ffmpeg.mjs`).
 
 Where the logs live is the engine's data folder (see the command line part below), so the window and `justsort undo`
 see the same logs.

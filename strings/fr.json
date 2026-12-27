@@ -2,8 +2,8 @@
   "_about": {
     "language": "French",
     "machine": true,
-    "date": "2026-12-20",
-    "run": 123,
+    "date": "2026-12-26",
+    "run": 161,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
@@ -47,13 +47,8 @@
   },
   "{n} file was moved or deleted since, so it is left out: {names}.|{n} files were moved or deleted since, so they are left out: {names}.": {
     "one": "{n} fichier a été déplacé ou supprimé depuis, il est donc laissé de côté : {names}.",
-    "many": "{n} de fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}.",
+    "many": "{n} fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}.",
     "other": "{n} fichiers ont été déplacés ou supprimés depuis, ils sont donc laissés de côté : {names}."
-  },
-  "{n} hidden or system file is left alone.|{n} hidden and system files are left alone.": {
-    "one": "{n} fichier caché ou système n'est pas touché.",
-    "many": "{n} fichiers cachés et système ne sont pas touchés.",
-    "other": "{n} fichiers cachés et système ne sont pas touchés."
   },
   "{n} identical copy went to the trash|{n} identical copies went to the trash": {
     "one": "{n} copie identique mise à la corbeille",
@@ -78,7 +73,7 @@
   },
   "{n} new file joined the pile, waiting to be sorted.|{n} new files joined the pile, waiting to be sorted.": {
     "one": "{n} nouveau fichier a rejoint la pile, en attente de tri.",
-    "many": "{n} de nouveaux fichiers ont rejoint la pile, en attente de tri.",
+    "many": "{n} nouveaux fichiers ont rejoint la pile, en attente de tri.",
     "other": "{n} nouveaux fichiers ont rejoint la pile, en attente de tri."
   },
   "{n} page|{n} pages": {
@@ -196,10 +191,12 @@
   "It is in the trash. Put it back from there by hand.": "Il est dans la corbeille. Sortez-le de là à la main.",
   "It is locked against changes, or so is the folder it is in (a read-only disk, or a file from an old machine). Unlock it and run again.": "Il est verrouillé contre les modifications, ou son dossier l'est (un disque en lecture seule, ou un fichier d'une ancienne machine). Déverrouillez-le et relancez.",
   "It is no longer an ordinary file.": "Ce n'est plus un fichier ordinaire.",
+  "It, or the file to be kept in its place, has changed or gone since the plan was made, so it was left where it is.": "Ce fichier, ou celui à conserver à sa place, a changé ou disparu depuis la création du plan. Il a donc été laissé où il est.",
   "Its contents are not what was moved, so it was left where it is.": "Son contenu ne correspond pas à ce qui a été déplacé, il a donc été laissé où il est.",
   "Keep the sort": "Garder le tri",
   "Kept with the first one": "Rangées avec la première",
   "Leave them and finish": "Les laisser et terminer",
+  "Left alone: {list}.": "Laissés tels quels : {list}.",
   "libraries and apps kept as one item": "bibliothèques et apps traitées comme un seul élément",
   "links": "liens",
   "Looking inside {name}": "Exploration de {name}",

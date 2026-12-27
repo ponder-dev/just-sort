@@ -308,3 +308,200 @@ test('same size and same time but different contents is caught by the hash on un
   assert.equal(u.conflicts, 1);
   assert.equal(fs.readFileSync(to, 'utf8'), 'BBBB');
 });
+
+test('apply leaves what changed since the plan: nothing is trashed unless it, and what is kept in its place, are as planned', async () => {
+  const dir = fx.tempDir('since');
+  try {
+    const src = path.join(dir, 'in');
+    for (const [name, text] of [['a', 'aaaa'], ['b', 'bbbbbb'], ['c', 'cc'], ['d', 'ddddddd']]) { fx.put(src, `${name}.txt`, text); fx.put(src, `${name} copy.txt`, text); }
+    const built = await engine.buildPlan([src], { dest: path.join(dir, 'out'), fileDate: 'place', duplicates: 'trash' });
+    fs.appendFileSync(path.join(src, 'a copy.txt'), ' edited');   // the copy is edited
+    fs.rmSync(path.join(src, 'b.txt'));                           // the one to be kept is gone
+    fs.appendFileSync(path.join(src, 'c.txt'), ' edited');        // the one to be kept is edited
+    const trashed = [];
+    const r = await engine.applyPlan(built, { dataDir: path.join(dir, 'data'), trash: (f) => { trashed.push(path.basename(f)); fs.rmSync(f); return null; } });
+    assert.deepEqual(trashed, ['d copy.txt'], 'only the untouched pair loses its copy');
+    for (const name of ['a copy.txt', 'b copy.txt', 'c copy.txt']) assert.ok(fs.existsSync(path.join(src, name)), name);
+    assert.deepEqual(r.errors.filter((e) => e.code === 'changed').map((e) => path.basename(e.path)).sort(), ['a copy.txt', 'b copy.txt', 'c copy.txt']);
+    // The file edited before it was moved is logged as it was moved, so undo can put it back.
+    const u = await engine.undo(r.log, { dataDir: path.join(dir, 'data') });
+    assert.equal(u.conflicts, 0);
+    assert.equal(fs.readFileSync(path.join(src, 'c.txt'), 'utf8'), 'cc edited');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('undo does not call a sort undone while the folder its files went to cannot be found', async () => {
+  const dir = fx.tempDir('away');
+  try {
+    const src = path.join(dir, 'in');
+    const out = path.join(dir, 'Sorted');
+    const dataDir = path.join(dir, 'data');
+    fx.put(src, 'IMG_20190101_000000.txt', 'a');
+    const r = await engine.applyPlan(await engine.buildPlan([src], { dest: out }), { dataDir });
+    fs.renameSync(out, path.join(dir, 'Elsewhere'));
+    const away = await engine.undo(r.log, { dataDir });
+    assert.deepEqual([away.restored, away.missing, away.errors.map((e) => e.code)], [0, 1, ['missing']]);
+    fs.renameSync(path.join(dir, 'Elsewhere'), out);
+    assert.equal((await engine.undo(r.log, { dataDir })).restored, 1);
+    assert.ok(fs.existsSync(path.join(src, 'IMG_20190101_000000.txt')));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a Live Photo video and the edit files of a photo go where the photo goes, and into the trash with it', async () => {
+  const dir = fx.tempDir('pairs');
+  try {
+    const src = path.join(dir, 'in');
+    const out = path.join(dir, 'out');
+    const bytes = fx.heic('2016:05:05 10:00:00');
+    fx.put(src, 'IMG_1.HEIC', bytes);
+    fx.put(src, 'IMG_1.MOV', 'the moving part');
+    fx.put(src, 'IMG_1.AAE', '<edits/>');
+    fx.put(src, 'IMG_1.xmp', '<x/>');
+    // A copy of the pair goes with its own video; a copy whose edits differ is not a copy to throw away.
+    fx.put(src, 'IMG_1 copy.HEIC', bytes);
+    fx.put(src, 'IMG_1 copy.MOV', 'the moving part');
+    fx.put(src, 'IMG_2.jpg', fx.jpeg('2017:01:01 10:00:00'));
+    fx.put(src, 'IMG_2.AAE', '<edits/>');   // the same bytes as another photo's: it still follows its own
+    fx.put(src, 'IMG_2 copy.jpg', fx.jpeg('2017:01:01 10:00:00'));
+    fx.put(src, 'IMG_2 copy.AAE', '<other edits/>');
+    fx.put(src, 'alone.MOV', 'no photo of this name');
+    const built = await engine.buildPlan([src], { dest: out, duplicates: 'trash' });
+    const where = Object.fromEntries(built.items.map((i) => [i.name, i.action === 'move' ? path.basename(i.to) : i.action]));
+    assert.deepEqual(where, {
+      'IMG_1.HEIC': '2016', 'IMG_1.MOV': '2016', 'IMG_1.AAE': '2016', 'IMG_1.xmp': '2016',
+      'IMG_1 copy.HEIC': 'trash', 'IMG_1 copy.MOV': 'trash',
+      'IMG_2.jpg': '2017', 'IMG_2.AAE': '2017', 'IMG_2 copy.jpg': '2017', 'IMG_2 copy.AAE': '2017',
+      'alone.MOV': 'leave',
+    });
+    assert.ok(!plan.leftovers(built).some((i) => /AAE|xmp|IMG_1\.MOV/.test(i.name)), 'they are not asked about on their own');
+    // By hand, the pair moves as one.
+    fx.put(path.join(dir, 'hand'), 'IMG_3.HEIC', bytes);
+    fx.put(path.join(dir, 'hand'), 'IMG_3.MOV', 'the moving part');
+    const session = engine.createSession({ dataDir: path.join(dir, 'data') });
+    await session.start([path.join(dir, 'hand')], { dest: path.join(dir, 'sorted') });
+    const folder = session.makeFolder('dog');
+    const r = await session.move(folder.id, [path.join(dir, 'hand', 'IMG_3.HEIC')]);
+    assert.equal(r.moved, 2);
+    assert.deepEqual(fs.readdirSync(folder.path).sort(), ['IMG_3.HEIC', 'IMG_3.MOV']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a raw file and the JPEG of the same shot are one thing, and the raw is never lost with a copy or a look-alike', async () => {
+  for (const ext of ['CR2', 'NEF', 'ARW', 'DNG']) {
+    const t = fresh();
+    const raw = (date) => (date ? fx.exifTiff(date) : Buffer.from('a raw file with no date'));
+    // Both dated; then only one of them.
+    fx.put(t.src, `IMG_1.${ext}`, raw('2016:05:05 10:00:00'));
+    fx.put(t.src, 'IMG_1.JPG', fx.jpeg('2016:05:05 10:00:00'));
+    fx.put(t.src, `IMG_1.${ext}.xmp`, '<edits/>');
+    fx.put(t.src, `IMG_2.${ext}`, raw(null));
+    fx.put(t.src, 'IMG_2.jpg', fx.jpeg('2017:05:05 10:00:00', 'two'));
+    fx.put(t.src, `IMG_3.${ext}`, raw('2018:05:05 10:00:00'));
+    fx.put(t.src, 'IMG_3.jpeg', 'a JPEG with no date');
+    // The JPEG's name is taken in the target, the raw's is not.
+    fx.put(t.dest, '2016/IMG_1.JPG', 'another photo');
+    // The same JPEG again with a raw beside it that is nowhere else: not a copy to throw away.
+    fx.put(t.src, `again/IMG_2 copy.${ext}`, 'the only one of this raw');
+    fx.put(t.src, 'again/IMG_2 copy.jpg', fx.jpeg('2017:05:05 10:00:00', 'two'));
+    const before = snapshot(t.dir);
+    const p = await engine.buildPlan([t.src], { dest: t.dest, duplicates: 'trash' });
+    assert.ok(p.items.every((i) => i.action !== 'trash'), `${ext}: nothing goes to the trash`);
+    const r = await engine.applyPlan(p, { dataDir: t.data });
+    assert.equal(r.failed, 0, ext);
+    const at = Object.fromEntries(engine.logState(r.log).moves.map((m) => [path.basename(m.from), path.relative(t.dest, m.to).split(path.sep).join('/')]));
+    assert.deepEqual(at, {
+      [`IMG_1.${ext}`]: `2016/IMG_1 2.${ext}`, 'IMG_1.JPG': '2016/IMG_1 2.JPG', [`IMG_1.${ext}.xmp`]: `2016/IMG_1 2.${ext}.xmp`,
+      [`IMG_2.${ext}`]: `2017/IMG_2.${ext}`, 'IMG_2.jpg': '2017/IMG_2.jpg',
+      [`IMG_3.${ext}`]: `2018/IMG_3.${ext}`, 'IMG_3.jpeg': '2018/IMG_3.jpeg',
+      [`IMG_2 copy.${ext}`]: `2017/IMG_2 copy.${ext}`, 'IMG_2 copy.jpg': '2017/IMG_2 copy.jpg',
+    }, ext);
+    await engine.undo(r.log, { dataDir: t.data });
+    fs.rmSync(t.data, { recursive: true, force: true });
+    assert.deepEqual(snapshot(t.dir), before, `${ext}: undo puts every file back`);
+  }
+  // Look-alikes: the raw looks the same as its own JPEG, and a sharper export lies beside them.
+  const look = (path, width) => ({ path, name: path.slice(3), bytes: width, date: '2016-05-05T10:00:00', source: 'camera', dhash: '00ff00ff00ff00ff', width, height: width, sharpness: width });
+  const near = plan.planSort([look('/a/IMG_1.DNG', 4000), look('/a/IMG_1.JPG', 3000), look('/a/export.jpg', 5000), look('/a/small.jpg', 100)], { dest: '/b', nearThreshold: 4 });
+  assert.equal(near.near.length, 1);
+  assert.ok(!near.near[0].items.includes('/a/IMG_1.DNG'), 'the raw is not compared with its own JPEG');
+  const gone = plan.keepNear(near, 1).items.filter((i) => i.action === 'trash').map((i) => i.path);
+  assert.deepEqual(gone, ['/a/small.jpg'], 'a shot with its raw is never thrown away for looking like another');
+});
+
+test('a photo and what goes with it get the same number, one that is free for every one of them', async () => {
+  const cases = {
+    'the photo name taken': ['IMG_2.HEIC'],
+    'the video name taken': ['IMG_2.MOV'],
+    'both taken': ['IMG_2.HEIC', 'IMG_2.MOV'],
+    'an edit file name taken': ['IMG_2.HEIC.xmp'],
+  };
+  // A phone set to "Most Compatible" writes a Live Photo as a JPG and a MOV.
+  for (const ext of ['HEIC', 'JPG', 'jpeg']) for (const [what, list] of Object.entries(cases)) {
+    const label = `${ext}: ${what}`;
+    const there = list.map((name) => name.replace('HEIC', ext));
+    const t = fresh();
+    for (const folder of ['a', 'b']) {
+      fx.put(t.src, `${folder}/IMG_2.${ext}`, ext === 'HEIC' ? fx.heic('2024:05:05 10:00:00') : fx.jpeg('2024:05:05 10:00:00', folder));
+      fx.put(t.src, `${folder}/IMG_2.MOV`, `moving ${folder}`);
+      fx.put(t.src, `${folder}/IMG_2.${ext}.xmp`, `edits ${folder}`);
+    }
+    for (const name of there) fx.put(t.dest, `2024/${name}`, `old ${name}`);
+    const before = snapshot(t.dir);
+    const p = await engine.buildPlan([t.src], { dest: t.dest, duplicates: 'follow' });
+    const dry = await engine.applyPlan(p, { dryRun: true, dataDir: t.data });
+    const r = await engine.applyPlan(p, { dataDir: t.data });
+    assert.equal(r.failed, 0, label);
+    const moved = engine.logState(r.log).moves;
+    assert.deepEqual(moved.map((m) => m.to), dry.moves.map((m) => m.to), `${label}: the dry run says the same names`);
+    const names = (folder) => moved.filter((m) => path.basename(path.dirname(m.from)) === folder).map((m) => path.basename(m.to)).sort();
+    assert.deepEqual(names('a'), [`IMG_2 2.${ext}`, `IMG_2 2.${ext}.xmp`, 'IMG_2 2.MOV'].sort(), label);
+    assert.deepEqual(names('b'), [`IMG_2 3.${ext}`, `IMG_2 3.${ext}.xmp`, 'IMG_2 3.MOV'].sort(), label);
+    for (const name of there) assert.equal(fs.readFileSync(path.join(t.dest, '2024', name), 'utf8'), `old ${name}`, label);
+    await engine.undo(r.log, { dataDir: t.data });
+    fs.rmSync(t.data, { recursive: true, force: true });
+    assert.deepEqual(snapshot(t.dir), before, `${label}: undo puts every file back`);
+  }
+});
+
+test('a project, disk image or virtual machine that the Mac keeps as one item is never taken apart', async () => {
+  const dir = fx.tempDir('bundles');
+  try {
+    const src = path.join(dir, 'in');
+    const inside = ['Song.band/Media/a.wav', 'Beat.logicx/b.wav', 'Disk.sparsebundle/bands/0', 'VM.vmwarevm/c.vmdk', 'Box.utm/d.plist', 'Win.pvm/e.hdd'];
+    for (const f of inside) fx.put(src, f, f);
+    fx.put(src, 'plain.txt', 'y');
+    const built = await engine.buildPlan([src], { dest: path.join(dir, 'out'), fileDate: 'place' });
+    assert.deepEqual(built.items.map((i) => i.name), ['plain.txt']);
+    assert.equal(built.excluded.filter((e) => e.reason === 'package').length, inside.length);
+    await assert.rejects(engine.scan([path.join(src, 'Song.band', 'Media')]), { code: 'nothing-to-sort' });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the date a picture was last saved is not taken for the date it was taken', async () => {
+  const dir = fx.tempDir('edited');
+  try {
+    const body = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), fx.exifTiff('2024:03:03 09:00:00', 0x0132)]);
+    const size = Buffer.alloc(2);
+    size.writeUInt16BE(body.length + 2);
+    fx.put(path.join(dir, 'in'), 'scan.jpg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1]), size, body, Buffer.from([0xff, 0xd9])]));
+    const built = await engine.buildPlan([path.join(dir, 'in')], { dest: path.join(dir, 'out') });
+    assert.deepEqual([built.items[0].source, built.items[0].pass, built.items[0].action], ['file', 2, 'leave']);
+    assert.equal(built.items[0].date, '2024-03-03T09:00:00', 'it is still the date offered for it');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a video that records its time zone is dated by the clock where it was taken', async () => {
+  const dir = fx.tempDir('zone');
+  try {
+    const box = (type, ...parts) => { const body = Buffer.concat(parts); const head = Buffer.alloc(8); head.writeUInt32BE(body.length + 8); head.write(type, 4, 'latin1'); return Buffer.concat([head, body]); };
+    // As an iPhone writes it: the movie header in UTC, and the local time with its zone in the metadata.
+    const plain = fx.mp4('2023-12-31T15:30:00Z');
+    const at = plain.indexOf('moov') - 4;
+    const end = at + plain.readUInt32BE(at);
+    const meta = box('meta', box('ilst', box('data', Buffer.alloc(8), Buffer.from('2024-01-01T00:30:00+0900'))));
+    const zoned = fx.put(dir, 'nye.mov', Buffer.concat([plain.subarray(0, at), box('moov', plain.subarray(at + 8, end), meta), plain.subarray(end)]));
+    const dates = require('../src/dates.cjs');
+    assert.equal(dates.readCamera(zoned).date, '2024-01-01T00:30:00');
+    assert.equal(dates.readCamera(fx.put(dir, 'utc.mov', plain)).date, plan.isoFromDate(new Date('2023-12-31T15:30:00Z')), 'with no zone recorded, as before');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

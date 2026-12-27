@@ -263,12 +263,24 @@ function pngExif(buf) {
 
 const MAC_EPOCH_OFFSET = 2082844800; // seconds from 1904 to 1970
 
-/** Creation time from the movie header of an MP4 or QuickTime file, as local time. */
+// A time written with the zone it was recorded in, as phones and cameras put it in the movie's metadata.
+const ZONED = /(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.\d+)?[+-]\d\d:?\d\d/;
+
+/**
+ * When an MP4 or QuickTime file was made: the clock where it was recorded, when the file says which zone that was;
+ * else the movie header's time, which is UTC, shown as this computer's local time.
+ */
 function movieDate(fd, fileSize) {
   let date = null;
+  let there = null;
   eachBox(fd, 0, fileSize, (top) => {
     if (top.type !== 'moov') return true;
     eachBox(fd, top.start + top.header, top.end, (box) => {
+      if (box.type === 'meta' || box.type === 'udta') {
+        const m = ZONED.exec(readAt(fd, box.start + box.header, Math.min(box.size - box.header, 1 << 20)).toString('latin1'));
+        if (m) there = there || plan.isoLocal(...m.slice(1, 7).map(Number));
+        return true;
+      }
       if (box.type !== 'mvhd') return true;
       const b = readAt(fd, box.start + box.header, 20);
       let seconds;
@@ -277,11 +289,11 @@ function movieDate(fd, fileSize) {
       if (seconds > MAC_EPOCH_OFFSET) {
         date = plan.isoFromDate(new Date((seconds - MAC_EPOCH_OFFSET) * 1000));
       }
-      return false;
+      return true;
     });
     return false;
   });
-  return date;
+  return there || date;
 }
 
 let probeState = { checked: false, path: null };

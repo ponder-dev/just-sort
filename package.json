@@ -1,7 +1,7 @@
 {
   "name": "justsort",
   "productName": "Just Sort",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Sort any pile of files (photos, videos, music, documents) into folders you make: see a few at a time, press a key, done. Dates are an option. Nothing moves until you say, and one click undoes it, on your own machine.",
   "author": {
     "name": "PonderDev",
@@ -24,21 +24,21 @@
   "scripts": {
     "start": "electron .",
     "test": "node test/plan.test.cjs && node test/engine.test.cjs && node test/binaries.test.cjs && node test/hand.test.cjs && node test/place.test.cjs && node test/preview.test.cjs && node test/guards.test.cjs && node test/edges.test.cjs && node test/safety.test.cjs && node test/cli.test.cjs && node test/renderer.test.cjs && node test/contract.test.cjs && node test/workflow.test.cjs && node test/icon.test.cjs",
-    "test:window": "node scripts/electron.cjs test/window.test.cjs",
-    "licences": "node scripts/make-licenses.mjs",
+    "test:window": "node scripts/kit/electron.cjs test/window.test.cjs",
+    "licences": "node scripts/kit/make-licenses.mjs",
     "icon": "npm run icon:svg && npm run icon:raster && npm run icon:icns",
     "icon:png": "npm run icon:svg && npm run icon:raster",
-    "icon:ensure": "node scripts/ensure-icon.cjs",
+    "icon:ensure": "node scripts/kit/ensure-icon.cjs",
     "icon:svg": "node scripts/make-icon.mjs",
-    "icon:raster": "node scripts/electron.cjs scripts/icons.cjs",
-    "icon:icns": "./scripts/make-icns.sh",
+    "icon:raster": "node scripts/kit/electron.cjs scripts/kit/icons.cjs",
+    "icon:icns": "./scripts/kit/make-icns.sh",
     "cli": "node src/cli.cjs",
-    "dist:mac": "npm run icon && node scripts/fetch-ffmpeg.mjs --mac && npm run licences && electron-builder --mac",
-    "dist:win": "node scripts/fetch-ffmpeg.mjs --win && npm run licences && electron-builder --win",
-    "dist:linux": "npm run icon:ensure && node scripts/fetch-ffmpeg.mjs --linux && npm run licences && electron-builder --linux",
-    "postinstall": "node scripts/link-skill.cjs",
-    "dist": "npm run icon && node scripts/fetch-ffmpeg.mjs --all && npm run licences && electron-builder --mac --win --linux",
-    "fetch-ffmpeg": "node scripts/fetch-ffmpeg.mjs"
+    "dist:mac": "npm run icon && node scripts/kit/fetch-ffmpeg.mjs --mac && npm run licences && electron-builder --mac",
+    "dist:win": "node scripts/kit/fetch-ffmpeg.mjs --win && npm run licences && electron-builder --win",
+    "dist:linux": "npm run icon:ensure && node scripts/kit/fetch-ffmpeg.mjs --linux && npm run licences && electron-builder --linux",
+    "postinstall": "node scripts/kit/link-skill.cjs",
+    "dist": "npm run icon && node scripts/kit/fetch-ffmpeg.mjs --all && npm run licences && electron-builder --mac --win --linux",
+    "fetch-ffmpeg": "node scripts/kit/fetch-ffmpeg.mjs"
   },
   "devDependencies": {
     "electron": "43.8.13",
@@ -50,7 +50,7 @@
     "THIRD-PARTY-NOTICES.md",
     "licenses/**/*",
     "agents/**/*",
-    "scripts/link-skill.cjs"
+    "scripts/kit/link-skill.cjs"
   ],
   "overrides": {
     "@electron-internal/extract-zip": "1.0.5"

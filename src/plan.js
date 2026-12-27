@@ -122,7 +122,7 @@ function excludeByName(name) {
 
 // Folders the Mac shows as one item: a Photos or Aperture library, an app, a
 // bundle. Sorting files out of one breaks it, so it is left whole.
-const PACKAGE_EXT = new Set(['photoslibrary', 'photolibrary', 'aplibrary', 'migratedphotolibrary', 'imovielibrary', 'tvlibrary', 'musiclibrary', 'lrdata', 'app', 'bundle', 'framework', 'plugin', 'pkg', 'rtfd', 'pages', 'numbers', 'key', 'fcpbundle']);
+const PACKAGE_EXT = new Set(['photoslibrary', 'photolibrary', 'aplibrary', 'migratedphotolibrary', 'imovielibrary', 'tvlibrary', 'musiclibrary', 'lrdata', 'band', 'logicx', 'sparsebundle', 'vmwarevm', 'utm', 'pvm', 'app', 'bundle', 'framework', 'plugin', 'pkg', 'rtfd', 'pages', 'numbers', 'key', 'fcpbundle']);
 function isPackage(name) {
   const dot = String(name).lastIndexOf('.');
   return dot > 0 && PACKAGE_EXT.has(String(name).slice(dot + 1).toLowerCase());
@@ -187,12 +187,12 @@ function dateFromName(name, now = new Date()) {
 }
 
 /** First usable of camera, name, file. Each is an ISO local string or null. */
-// edited is the picture's DateTime tag, when it was last saved: a date in the
-// name beats it, and it beats the file's own date.
+// edited is the picture's DateTime tag, when it was last saved (a scan, an export): a date in the name beats it, and
+// it is no better evidence than the file's own date, so it is filed by it only on the same terms.
 function chooseDate({ camera = null, name = null, edited = null, file = null }) {
   if (camera) return { date: camera, source: 'camera' };
   if (name) return { date: name, source: 'name' };
-  if (edited) return { date: edited, source: 'camera' };
+  if (edited) return { date: edited, source: 'file' };
   if (file) return { date: file, source: 'file' };
   return { date: null, source: null };
 }
@@ -217,8 +217,9 @@ function wantsHand(item, fileDate) {
  */
 function resolve(plan) {
   const byPath = new Map(plan.items.map((i) => [i.path, i]));
+  const follows = (item) => item.with && byPath.has(item.with);
   const items = plan.items.map((item) => {
-    if (item.copyOf) return item;
+    if (item.copyOf || follows(item)) return item;
     let to = null;
     let action = 'leave';
     if (item.choice && item.choice.skip) { to = null; action = 'leave'; }
@@ -236,7 +237,14 @@ function resolve(plan) {
     if (plan.duplicates === 'trash') return { ...item, pass: first.pass, to: null, action: 'trash', choice: null };
     return { ...item, pass: first.pass, to: first.to, action: 'move', choice: null };
   });
-  return { ...plan, items: out, totals: totalsOf({ ...plan, items: out }) };
+  // What goes with another file has that file's answer, a copy's included.
+  const answered = new Map(out.map((i) => [i.path, i]));
+  const all = out.map((item) => {
+    if (!follows(item)) return item;
+    const owner = answered.get(item.with);
+    return { ...item, pass: owner.pass, to: owner.to, action: owner.action, choice: null };
+  });
+  return { ...plan, items: all, totals: totalsOf({ ...plan, items: all }) };
 }
 
 function totalsOf(plan) {
@@ -258,6 +266,37 @@ function totalsOf(plan) {
   return t;
 }
 
+/*
+ * Files that are one thing with a photo beside them, of the same name in the same folder: a Live Photo's video (a MOV
+ * beside a HEIC or JPG), the raw file of a shot also saved as a JPEG, and a photo's edit files (.AAE, .xmp, also written
+ * as IMG.jpg.xmp). Each goes where its photo goes.
+ */
+const RAW = /^(cr2|cr3|nef|nrw|arw|dng|orf|rw2|raf|srw|pef|raw)$/;
+const isRaw = (i) => RAW.test(extOf(i.name || baseName(i.path)));
+function companionsOf(items) {
+  const key = (p, name) => joinPath(dirName(p), name).normalize('NFC').toLowerCase();
+  const rank = { aae: ['heic', 'heif', 'jpg', 'jpeg', 'image', 'video'], xmp: ['raw', 'image', 'video'], mov: ['heic', 'heif', 'jpg', 'jpeg'] };
+  const beside = new Map();
+  const add = (k, it) => { if (!beside.has(k)) beside.set(k, []); beside.get(k).push(it); };
+  for (const it of items) {
+    const name = it.name || baseName(it.path);
+    add(key(it.path, stemOf(name)), it);
+    add(key(it.path, name), it);
+  }
+  const owners = new Map();
+  for (const it of items) {
+    const name = it.name || baseName(it.path);
+    const order = isRaw(it) ? rank.mov : rank[extOf(name)];
+    if (!order) continue;
+    const found = (beside.get(key(it.path, stemOf(name))) || []).filter((o) => o !== it);
+    for (const want of order) {
+      const owner = found.find((o) => { const e = extOf(o.name || baseName(o.path)); return e === want || (want === 'raw' && RAW.test(e)) || kindOf(o.name || o.path) === want; });
+      if (owner) { owners.set(it.path, owner.path); break; }
+    }
+  }
+  return owners;
+}
+
 /**
  * items: [{ path, name, bytes, mtimeMs, kind, date, source, sha256 }] already read.
  * Duplicates are items with the same sha256 and size; the first by path order is the original.
@@ -268,38 +307,57 @@ function planSort(items, options = {}) {
   const duplicates = options.duplicates || DEFAULT_DUPLICATES;
   const sorted = [...items].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 
-  // The original of a set of identical files is the one with the shortest name ("IMG_1.jpg" over
-  // "IMG_1 copy.jpg"), then the first by path.
+  // What goes with another file is not counted as a copy of its own accord: it follows that file.
+  const owners = companionsOf(sorted);
+  const byPath = new Map(sorted.map((i) => [i.path, i]));
+  const ownerOf = (i) => { let p = i.path; while (owners.has(p)) p = owners.get(p); return p; };
+  const withIt = new Map();
+  for (const it of sorted) if (owners.has(it.path)) { const o = ownerOf(it); if (!withIt.has(o)) withIt.set(o, []); withIt.get(o).push(it); }
+  // A photo dated only by its file takes the date its own video or raw file carries.
+  const weak = (i) => !i.date || i.source === 'file';
+  for (const [owner, list] of withIt) {
+    const dated = weak(byPath.get(owner)) && list.find((c) => !weak(c) && (isRaw(c) || kindOf(c.name || c.path) === 'video'));
+    if (dated) byPath.set(owner, { ...byPath.get(owner), date: dated.date, source: dated.source });
+  }
+
+  // The original of a set of identical files is the one with the most beside it, then the shortest name ("IMG_1.jpg"
+  // over "IMG_1 copy.jpg"), then the first by path. A file with something beside it that the original does not have
+  // (other edits) is not a copy to be thrown away.
   const firstBy = new Map();
   const groupsByKey = new Map();
-  const rank = (a, b) => (a.name.length - b.name.length) || (a.path < b.path ? -1 : 1);
+  const beside = (i) => withIt.get(i.path) || [];
+  const rank = (a, b) => (beside(b).length - beside(a).length) || ((a.name || baseName(a.path)).length - (b.name || baseName(b.path)).length) || (a.path < b.path ? -1 : 1);
+  const covers = (first, it) => beside(it).every((c) => beside(first).some((o) => c.sha256 && o.sha256 === c.sha256 && o.bytes === c.bytes && extOf(o.path) === extOf(c.path)));
   const best = new Map();
   for (const it of sorted) {
-    if (!it.sha256) continue;
+    if (!it.sha256 || owners.has(it.path)) continue;
     const key = `${it.bytes || 0}:${it.sha256}`;
-    const named = { name: it.name || baseName(it.path), path: it.path };
-    if (!best.has(key) || rank(named, best.get(key)) < 0) best.set(key, named);
+    if (!best.has(key) || rank(it, best.get(key)) < 0) best.set(key, it);
   }
   const out = [];
-  for (const it of sorted) {
+  for (const read of sorted) {
+    const o = owners.has(read.path) ? byPath.get(ownerOf(read)) : null;
+    const it = o ? { ...read, date: o.date, source: o.source } : byPath.get(read.path);
     const base = {
       path: it.path, name: it.name || baseName(it.path), bytes: it.bytes || 0, mtimeMs: it.mtimeMs || 0,
       kind: it.kind || kindOf(it.name || it.path), date: it.date || null, source: it.source || null,
       sha256: it.sha256 || null, dhash: it.dhash || null, width: it.width || null, height: it.height || null,
-      sharpness: it.sharpness === undefined ? null : it.sharpness, nearGroup: null, reject: false, copyOf: null, pass: 1, to: null, choice: null, action: 'leave',
+      sharpness: it.sharpness === undefined ? null : it.sharpness, nearGroup: null, reject: false, copyOf: null, with: o ? o.path : null, pass: 1, to: null, choice: null, action: 'leave',
     };
-    if (base.sha256) {
+    if (base.sha256 && !base.with) {
       const key = `${base.bytes}:${base.sha256}`;
       const first = best.get(key).path;
       if (!groupsByKey.has(key)) groupsByKey.set(key, { sha256: base.sha256, bytes: base.bytes, first, copies: [] });
-      if (first !== base.path) { base.copyOf = first; groupsByKey.get(key).copies.push(base.path); }
+      if (first !== base.path && covers(best.get(key), read)) { base.copyOf = first; groupsByKey.get(key).copies.push(base.path); }
       firstBy.set(key, first);
     }
     base.pass = base.copyOf ? 1 : (wantsHand(base, fileDate) ? 2 : 1);
     out.push(base);
   }
   const groups = [...groupsByKey.values()].filter((g) => g.copies.length);
-  const near = options.nearThreshold === undefined || options.nearThreshold === null ? [] : groupNear(out, options.nearThreshold);
+  // How each picture looks is only for comparing them, and is not written into the plan.
+  const looks = new Map(sorted.map((i) => [i.path, { look: i.look, fine: i.fine, plain: i.plain }]));
+  const near = options.nearThreshold === undefined || options.nearThreshold === null ? [] : groupNear(out.filter((i) => !i.with).map((i) => ({ ...i, ...looks.get(i.path) })), options.nearThreshold);
   near.forEach((g) => { for (const path of g.items) out.find((i) => i.path === path).nearGroup = g.id; });
 
   return resolve({
@@ -322,7 +380,7 @@ function leftovers(plan) {
   const copies = new Map();
   for (const item of plan.items) if (item.copyOf) copies.set(item.copyOf, (copies.get(item.copyOf) || 0) + 1);
   return plan.items
-    .filter((i) => i.pass === 2 && !i.copyOf)
+    .filter((i) => i.pass === 2 && !i.copyOf && !(i.with && plan.items.some((o) => o.path === i.with)))
     .map((i) => ({
       path: i.path, name: i.name, bytes: i.bytes, kind: i.kind, date: i.date, source: i.source,
       copies: copies.get(i.path) || 0, choice: i.choice || null,
@@ -346,6 +404,7 @@ function choose(plan, path, choice) {
   const item = plan.items.find((i) => i.path === path);
   if (!item) throw Object.assign(new Error(`${path} is not in this plan.`), { code: 'bad-plan' });
   if (item.copyOf) return choose(plan, item.copyOf, choice);
+  if (item.with && plan.items.some((i) => i.path === item.with)) return choose(plan, item.with, choice);
   if (item.pass !== 2) throw Object.assign(new Error(`${item.name} was placed by its date, so it is not waiting for a choice.`), { code: 'bad-plan' });
   if (choice && !choice.skip && !(typeof choice.to === 'string' && choice.to)) {
     throw Object.assign(new Error('A choice is a folder ({ to }) or a skip ({ skip: true }).'), { code: 'bad-plan' });
@@ -421,28 +480,77 @@ function scoreOf(item) {
 }
 
 /**
- * Look-alikes: items whose hashes are within `threshold` bits, joined
- * transitively. Exact copies are not in it (they are shown once already).
+ * What a picture looks like, to tell apart two whose hashes say too little (dark, plain, a page of text): its colours
+ * in 16x16 places, how light it is in 64x64, and whether most of it is one plain shade. `rgb` is w x h x 3 bytes.
+ */
+function lookOf(rgb, gray, w, h) {
+  const colours = [0, 1, 2].map((c) => downscale(rgb.filter((v, i) => i % 3 === c), w, h, 16, 16));
+  const most = new Uint32Array(256);
+  for (const v of gray) most[v]++;
+  const usual = most.indexOf(Math.max(...most));
+  const plain = most.slice(Math.max(0, usual - 12), usual + 13).reduce((a, b) => a + b, 0) * 2 >= gray.length;
+  return { look: colours.flat(), fine: downscale(gray, w, h, 64, 64), plain };
+}
+
+/** An item with its look made ready to compare: how light each place is, over the picture's own average. */
+function readied(item) {
+  if (!item.look) return item;
+  const mean = item.fine.reduce((n, v) => n + v, 0) / item.fine.length;
+  const fine = Float32Array.from(item.fine, (v) => v - mean);
+  return { ...item, look: Float32Array.from(item.look), fine, spread: fine.reduce((n, v) => n + v * v, 0) };
+}
+
+/** Whether two pictures whose hashes are close also look alike: the same shape, the same colours, and no place that changed. */
+function alike(a, b) {
+  if (a.width && a.height && b.width && b.height && Math.abs(Math.log((a.width * b.height) / (a.height * b.width))) > 0.03) return false;
+  if (!a.look || !b.look) return true;
+  // Plain loops: this is asked of every close pair, and a pile of scanned pages has a great many.
+  const n = a.look.length;
+  // A slightly brighter or darker copy is the same picture: up to 32 levels of that are taken out before comparing.
+  let lift = 0;
+  for (let i = 0; i < n; i++) lift += a.look[i] - b.look[i];
+  lift = Math.max(-32, Math.min(32, lift / n));
+  let off = 0;
+  for (let i = 0; i < n; i++) off += Math.abs(a.look[i] - b.look[i] - lift);
+  if (off / n > 16) return false;
+  if (!a.plain && !b.plain) return true;
+  // On a plain ground a small thing is all there is: it may not differ in one place far more than it does all over.
+  const [fa, fb] = [a.fine, b.fine];
+  const size = fa.length;
+  let both = 0;
+  for (let i = 0; i < size; i++) both += fa[i] * fb[i];
+  const gain = a.spread ? Math.max(0.75, Math.min(1.25, both / a.spread)) : 1;
+  let most = 0;
+  for (let i = 0; i < size; i++) { const d = Math.abs(fb[i] - gain * fa[i]); if (d > most) most = d; }
+  if (most < 8) return true;
+  // At least a tenth of the places have to differ by about a quarter of the most.
+  const least = (most - 3) / 4;
+  let wide = 0;
+  for (let i = 0; i < size; i++) if (Math.abs(fb[i] - gain * fa[i]) >= least) wide++;
+  return wide >= size - Math.floor(size * 0.9);
+}
+
+/**
+ * Look-alikes. Every picture of a group is within `threshold` bits of its best one (not merely of a neighbour, so a
+ * pan or a burst is not chained into one). Exact copies are not in it (they are shown once already).
  * Returns [{ id, items: [paths], best, distance }] with the best first.
  */
 function groupNear(items, threshold) {
-  const pool = items.filter((i) => i.dhash && !i.copyOf);
-  const parent = pool.map((_, i) => i);
-  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
-  const worst = new Map();
-  for (let a = 0; a < pool.length; a++) {
-    for (let b = a + 1; b < pool.length; b++) {
-      const d = hamming(pool[a].dhash, pool[b].dhash);
-      if (d <= threshold) { parent[find(a)] = find(b); worst.set(a, Math.max(worst.get(a) || 0, d)); worst.set(b, Math.max(worst.get(b) || 0, d)); }
-    }
-  }
-  const sets = new Map();
-  pool.forEach((it, i) => { const r = find(i); if (!sets.has(r)) sets.set(r, []); sets.get(r).push({ it, i }); });
+  const pool = items.filter((i) => i.dhash && !i.copyOf).map(readied).sort((x, y) => scoreOf(y) - scoreOf(x) || (x.path < y.path ? -1 : 1));
+  const taken = new Set();
   const groups = [];
-  for (const members of sets.values()) {
-    if (members.length < 2) continue;
-    members.sort((x, y) => scoreOf(y.it) - scoreOf(x.it) || (x.it.path < y.it.path ? -1 : 1));
-    groups.push({ items: members.map((m) => m.it.path), best: members[0].it.path, distance: Math.max(...members.map((m) => worst.get(m.i) || 0)) });
+  for (const best of pool) {
+    if (taken.has(best)) continue;
+    const members = [best];
+    let distance = 0;
+    for (const other of pool) {
+      const d = other === best || taken.has(other) ? Infinity : hamming(best.dhash, other.dhash);
+      if (d <= threshold && alike(best, other)) { members.push(other); distance = Math.max(distance, d); }
+    }
+    for (const m of members) taken.add(m);
+    // Which of the others are not alike among themselves, for when another one than the best is kept.
+    const apart = members.flatMap((a, i) => members.slice(i + 1).filter((b) => !alike(a, b)).map((b) => [a.path, b.path]));
+    if (members.length > 1) groups.push({ items: members.map((m) => m.path), best: best.path, distance, ...(apart.length ? { apart } : {}) });
   }
   groups.sort((a, b) => (a.items[0] < b.items[0] ? -1 : 1));
   return groups.map((g, n) => ({ id: n + 1, ...g }));
@@ -457,7 +565,13 @@ function keepNear(plan, groupId, keep) {
   if (!group) throw Object.assign(new Error(`There is no look-alike group ${groupId}.`), { code: 'bad-plan' });
   const chosen = keep === undefined ? group.best : keep;
   if (chosen !== null && !group.items.includes(chosen)) throw Object.assign(new Error('That file is not in the group.'), { code: 'bad-plan' });
-  return resolve({ ...plan, items: plan.items.map((i) => (group.items.includes(i.path) ? { ...i, reject: chosen !== null && i.path !== chosen } : i)) });
+  // A shot whose raw file is beside it is not thrown away for looking like another: the raw would go with it.
+  const withRaw = new Set(plan.items.filter((i) => i.with && isRaw(i)).map((i) => i.with));
+  // Another one than the best was chosen: only what is within the limit of it is marked.
+  const kept = chosen === null ? null : plan.items.find((i) => i.path === chosen);
+  const beyond = (i) => (group.apart || []).some((pair) => pair.includes(i.path) && pair.includes(chosen))
+    || (i.dhash && kept.dhash && Number.isFinite(plan.nearThreshold) && hamming(i.dhash, kept.dhash) > plan.nearThreshold);
+  return resolve({ ...plan, items: plan.items.map((i) => (group.items.includes(i.path) ? { ...i, reject: kept !== null && i.path !== chosen && !withRaw.has(i.path) && !beyond(i) } : i)) });
 }
 
 /* ----------------------------------------------------------------- moves */
@@ -470,17 +584,49 @@ function keepNear(plan, groupId, keep) {
 function moves(plan, { exists = () => false } = {}) {
   const used = new Set();
   const list = [];
+  const staying = (item) => dirName(item.path).toLowerCase() === String(item.to).toLowerCase();
+  const free = (to, name) => !used.has(joinPath(to, name).toLowerCase()) && !exists(joinPath(to, name));
+
+  // A photo and what goes with it are one set, numbered as one. `cut` is where the part of the name they share ends.
+  const byPath = new Map(plan.items.map((i) => [i.path, i]));
+  const fold = (name) => name.normalize('NFC').toLowerCase();
+  const sets = new Map();
+  const setOf = new Map();
+  for (const item of plan.items) {
+    if (item.action !== 'move' || staying(item)) continue;
+    let root = item;
+    for (let n = 0; n < 9 && byPath.has(root.with); n++) root = byPath.get(root.with);
+    const shared = fold(stemOf(root.name));
+    let cut = item.name.length;
+    while (cut && fold(item.name.slice(0, cut)) !== shared) cut--;
+    if (!cut) continue;
+    if (!sets.has(root.path)) sets.set(root.path, []);
+    const set = sets.get(root.path);
+    if (set.some((m) => m.item.name.toLowerCase() === item.name.toLowerCase())) continue;
+    set.push({ item, cut });
+    setOf.set(item.path, set);
+  }
+  // The first number that is free for every one of them: " 2" on one half alone would part them.
+  const names = new Map();
+  const nameSet = (set) => {
+    for (let n = 1; ; n++) {
+      const tried = set.map(({ item, cut }) => (n === 1 ? item.name : `${item.name.slice(0, cut)} ${n}${item.name.slice(cut)}`));
+      if (!tried.every((name, k) => free(set[k].item.to, name))) continue;
+      set.forEach(({ item }, k) => { names.set(item.path, tried[k]); used.add(joinPath(item.to, tried[k]).toLowerCase()); });
+      return;
+    }
+  };
+
   for (const item of plan.items) {
     if (item.action === 'trash') { list.push({ from: item.path, to: null, action: 'trash', copyOf: item.copyOf, bytes: item.bytes }); continue; }
     if (item.action !== 'move') continue;
-    if (dirName(item.path).toLowerCase() === String(item.to).toLowerCase()) {
+    if (staying(item)) {
       list.push({ from: item.path, to: item.path, action: 'stay', copyOf: item.copyOf, bytes: item.bytes });
       continue;
     }
-    const name = uniqueName(item.name, (candidate) => {
-      const full = joinPath(item.to, candidate).toLowerCase();
-      return used.has(full) || exists(joinPath(item.to, candidate));
-    });
+    const set = setOf.get(item.path);
+    if (set && set.length > 1 && !names.has(item.path)) nameSet(set);
+    const name = names.get(item.path) || uniqueName(item.name, (candidate) => !free(item.to, candidate));
     const to = joinPath(item.to, name);
     used.add(to.toLowerCase());
     list.push({ from: item.path, to, action: 'move', renamed: name !== item.name, copyOf: item.copyOf, bytes: item.bytes });
@@ -527,7 +673,7 @@ const justsortPlan = {
   SCHEMA, DEFAULT_BY, DEFAULT_FILE_DATE, DEFAULT_DUPLICATES, BUCKETS, REASON_WORDS, MIN_YEAR,
   kindOf, extOf, baseName, dirName, joinPath, uniqueName, isPackage,
   excludeByName, dateFromName, isoLocal, isoFromDate, chooseDate,
-  dhash, hamming, sharpnessOf, scoreOf, groupNear, keepNear, downscale,
+  dhash, hamming, sharpnessOf, lookOf, scoreOf, groupNear, keepNear, downscale,
   planSort, resolve, leftovers, progressOf, choose, moves, validatePlan, totalsOf,
   humanSize, many, useWords, words,
 };
